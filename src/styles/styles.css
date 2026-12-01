@@ -32,14 +32,37 @@
   --chart-4: oklch(0.45 0.08 255);
   --chart-5: oklch(0.78 0.09 140);
   --radius: 0.75rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.15 0.02 265);
-  --sidebar-primary: #90c040;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: oklch(0.96 0.01 118);
-  --sidebar-accent-foreground: oklch(0.15 0.02 265);
-  --sidebar-border: oklch(0.94 0 0);
-  --sidebar-ring: #90c040;
+  --sidebar: #03082a;
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: #90c64c;
+  --sidebar-primary-foreground: #03082a;
+  --sidebar-accent: rgb(255 255 255 / 0.08);
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: rgb(255 255 255 / 0.3);
+  --sidebar-ring: #90c64c;
+
+  /* Tokens do Figma (Creditamos Design) */
+  --brand-primary: #90c64c;
+  --brand-secondary: #03082a;
+  --text-primary: #202224;
+  --text-strong: #404040;
+  --text-secondary: #606060;
+  --text-muted: #565656;
+  --text-placeholder: #9aa0a6;
+  --bg-subtle: #f5f6fa;
+  --bg-surface: #ffffff;
+  --border-default: #d5d5d5;
+  --border-subtle: #eceef2;
+  --status-awaiting-fg: #9a6700;
+  --status-awaiting-bg: #fff6db;
+  --status-approved-fg: #4a7a12;
+  --status-approved-bg: #eef7e3;
+  --status-review-fg: #0f5fc2;
+  --status-review-bg: #e7f1ff;
+  --status-pending-fg: #c2410c;
+  --status-pending-bg: #ffede3;
+  --status-rejected-fg: #c0362c;
+  --status-rejected-bg: #ffe9e7;
 }
 
 @theme inline {
@@ -56,9 +79,30 @@
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
-  --font-sans: var(--font-geist-sans);
+  --color-brand-primary: var(--brand-primary);
+  --color-brand-secondary: var(--brand-secondary);
+  --color-text-primary: var(--text-primary);
+  --color-text-strong: var(--text-strong);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
+  --color-text-placeholder: var(--text-placeholder);
+  --color-bg-subtle: var(--bg-subtle);
+  --color-bg-surface: var(--bg-surface);
+  --color-border-default: var(--border-default);
+  --color-border-subtle: var(--border-subtle);
+  --color-status-awaiting-fg: var(--status-awaiting-fg);
+  --color-status-awaiting-bg: var(--status-awaiting-bg);
+  --color-status-approved-fg: var(--status-approved-fg);
+  --color-status-approved-bg: var(--status-approved-bg);
+  --color-status-review-fg: var(--status-review-fg);
+  --color-status-review-bg: var(--status-review-bg);
+  --color-status-pending-fg: var(--status-pending-fg);
+  --color-status-pending-bg: var(--status-pending-bg);
+  --color-status-rejected-fg: var(--status-rejected-fg);
+  --color-status-rejected-bg: var(--status-rejected-bg);
+  --font-sans: var(--font-jakarta);
   --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-geist-sans);
+  --font-heading: var(--font-jakarta);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);

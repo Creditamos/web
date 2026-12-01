@@ -1,7 +1,7 @@
 import type { Scope } from "@/lib/scopes"
 import type { ProposalStatusEnum } from "./interfaces/credit-proposal.interface"
 
-export type StatusTone = "success" | "warning" | "danger" | "info" | "muted"
+export type StatusTone = "success" | "warning" | "pending" | "danger" | "info" | "muted"
 
 export const PROPOSAL_STATUS_LABELS: Record<ProposalStatusEnum, string> = {
   PENDING: "Pendente",
@@ -10,17 +10,17 @@ export const PROPOSAL_STATUS_LABELS: Record<ProposalStatusEnum, string> = {
   AWAITING_OPERATOR: "Aguardando operador",
   PENDING_INFO: "Aguardando informações",
   REVIEW: "Em análise",
-  APPROVED: "Aprovado",
-  REJECTED: "Rejeitado",
-  CANCELLED: "Cancelado",
+  APPROVED: "Aprovada",
+  REJECTED: "Recusada",
+  CANCELLED: "Cancelada",
 }
 
 export const PROPOSAL_STATUS_TONES: Record<ProposalStatusEnum, StatusTone> = {
-  PENDING: "warning",
+  PENDING: "pending",
   AWAITING_ACCEPTANCE: "warning",
   SUBMITTED: "info",
   AWAITING_OPERATOR: "warning",
-  PENDING_INFO: "warning",
+  PENDING_INFO: "pending",
   REVIEW: "info",
   APPROVED: "success",
   REJECTED: "danger",

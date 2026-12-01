@@ -3,7 +3,7 @@ const currencyFormatter = new Intl.NumberFormat("pt-BR", {
   currency: "BRL",
 })
 
-const dateFormatter = new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium" })
+const dateFormatter = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short" })
 
 const dateTimeFormatter = new Intl.DateTimeFormat("pt-BR", {
   dateStyle: "short",
@@ -59,4 +59,13 @@ export function maskPhone(value: string | null | undefined): string {
     return digits.replace(/(\d{2})(\d{4})(\d{4})/, "($1) $2-$3")
   }
   return value
+}
+
+/** Telefone com DDI, como no Figma: "+55 (19) 98825-7631". */
+export function formatPhoneIntl(value: string | null | undefined): string {
+  if (!value) return "—"
+  const digits = value.replace(/\D/g, "")
+  const national = digits.length >= 12 && digits.startsWith("55") ? digits.slice(2) : digits
+  const masked = maskPhone(national)
+  return masked === national ? value : `+55 ${masked}`
 }

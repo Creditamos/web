@@ -1,15 +1,16 @@
 "use client"
 
 import { cn } from "cn"
-import { CheckIcon, PencilIcon, PlusIcon, Trash2Icon, XIcon } from "lucide-react"
+import { CheckIcon, ChevronDownIcon, ChevronRightIcon, PencilIcon, Trash2Icon, XIcon } from "lucide-react"
 import { useState } from "react"
+
 import { Button } from "@/components/button"
 import { ConfirmDialog } from "@/components/confirm-dialog"
+import { EmptyState } from "@/components/empty-state"
 import { ErrorNote } from "@/components/error-note"
 import { Input } from "@/components/input"
-import { Label } from "@/components/label"
 import { Loading } from "@/components/loading"
-import type { ClientClassRef, ClientGroupRef } from "@/features/clients"
+import { Tag } from "@/components/tag"
 import {
   type ClassificationSubmitValues,
   useClientClassifications,
@@ -19,75 +20,49 @@ import {
 } from "@/features/clients"
 
 type PersonType = "INDIVIDUAL" | "CORPORATE"
+type ParentKind = "class" | "group"
+type ChildKind = "subclass" | "subgroup"
 
-function PersonTypeChip({
-  personType,
-  selected,
-  onClick,
-  disabled,
+const inputClass =
+  "h-9 rounded-[8px] border-border-default bg-white text-sm shadow-none focus-visible:border-brand-primary focus-visible:ring-brand-primary/20"
+
+// ---------- editor inline (criar) ----------
+
+function InlineEditor({
+  allowsPersonTypes = false,
+  onCancel,
+  onSubmit,
+  className,
 }: {
-  personType: PersonType
-  selected: boolean
-  onClick?: () => void
-  disabled?: boolean
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={selected}
-      disabled={disabled}
-      onClick={onClick}
-      className={cn(
-        "inline-flex h-7 items-center gap-1 rounded-md border px-2.5 font-mono text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50",
-        selected
-          ? "border-border bg-muted text-foreground"
-          : "border-border/60 text-muted-foreground hover:bg-muted/50 hover:text-foreground",
-      )}
-    >
-      {selected ? <CheckIcon className="size-3 text-success" /> : null}
-      {personType === "INDIVIDUAL" ? "PF" : "PJ"}
-    </button>
-  )
-}
-
-function PersonTypesLabel({ personTypes }: { personTypes: PersonType[] }) {
-  return (
-    <span className="font-mono text-xs text-muted-foreground">
-      {personTypes.map((personType) => (personType === "CORPORATE" ? "PJ" : "PF")).join(" · ")}
-    </span>
-  )
-}
-
-interface InlineEditorProps {
-  onCancel: () => void
   allowsPersonTypes?: boolean
+  onCancel: () => void
   onSubmit: (values: ClassificationSubmitValues) => Promise<void>
-}
-
-function InlineEditor({ onCancel, allowsPersonTypes = false, onSubmit }: InlineEditorProps) {
+  className?: string
+}) {
   const [code, setCode] = useState("")
   const [name, setName] = useState("")
   const [personTypes, setPersonTypes] = useState<PersonType[]>(["INDIVIDUAL", "CORPORATE"])
   const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
-  const togglePersonType = (personType: PersonType) => {
+  const toggle = (personType: PersonType) =>
     setPersonTypes((prev) =>
       prev.includes(personType) ? prev.filter((p) => p !== personType) : [...prev, personType],
     )
-  }
 
-  const handleSubmit = async (e: React.SyntheticEvent<HTMLFormElement>) => {
-    e.preventDefault()
+  const handleSubmit = async (event: React.SyntheticEvent<HTMLFormElement>) => {
+    event.preventDefault()
     setSubmitting(true)
+    setError(null)
     try {
       await onSubmit({
         code,
         name,
         ...(allowsPersonTypes ? { allowed_person_types: personTypes } : {}),
       })
-      setCode("")
-      setName("")
       onCancel()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Falha ao salvar.")
     } finally {
       setSubmitting(false)
     }
@@ -96,539 +71,329 @@ function InlineEditor({ onCancel, allowsPersonTypes = false, onSubmit }: InlineE
   return (
     <form
       onSubmit={handleSubmit}
-      className="grid grid-cols-1 gap-3 rounded-lg border border-border bg-muted/30 p-3 sm:grid-cols-[8rem_1fr_auto] sm:items-end"
+      className={cn("flex flex-wrap items-center gap-2 rounded-[10px] bg-bg-subtle p-3", className)}
     >
-      <div className="space-y-1.5">
-        <Label htmlFor="node-code">Código</Label>
-        <Input
-          id="node-code"
-          value={code}
-          onChange={(e) => setCode(e.target.value)}
-          required
-          maxLength={20}
-          placeholder="1.1"
-        />
-      </div>
-      <div className="space-y-1.5">
-        <Label htmlFor="node-name">Nome</Label>
-        <Input
-          id="node-name"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          required
-          maxLength={100}
-          placeholder="Descrição da classificação"
-        />
-      </div>
-      <div className="flex items-center gap-2">
-        {allowsPersonTypes ? (
-          <div className="flex gap-1.5">
-            {(["INDIVIDUAL", "CORPORATE"] as const).map((personType) => (
-              <PersonTypeChip
-                key={personType}
-                personType={personType}
-                selected={personTypes.includes(personType)}
-                onClick={() => togglePersonType(personType)}
-              />
-            ))}
-          </div>
-        ) : null}
-        <div className="ml-auto flex items-center gap-1">
-          <Button type="button" size="icon-xs" variant="ghost" onClick={onCancel} title="Cancelar">
-            <XIcon />
-          </Button>
-          <Button type="submit" size="sm" disabled={submitting}>
-            Salvar
-          </Button>
-        </div>
-      </div>
+      <Input
+        aria-label="Código"
+        value={code}
+        onChange={(event) => setCode(event.target.value)}
+        required
+        maxLength={20}
+        placeholder="Código (ex.: 1.1)"
+        className={cn(inputClass, "w-36")}
+      />
+      <Input
+        aria-label="Nome"
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+        required
+        maxLength={100}
+        placeholder="Nome"
+        className={cn(inputClass, "min-w-48 flex-1")}
+      />
+      {allowsPersonTypes
+        ? (["INDIVIDUAL", "CORPORATE"] as const).map((personType) => (
+            <button
+              key={personType}
+              type="button"
+              aria-pressed={personTypes.includes(personType)}
+              onClick={() => toggle(personType)}
+              className={cn(
+                "h-9 rounded-[8px] border px-3 text-xs font-semibold",
+                personTypes.includes(personType)
+                  ? "border-brand-primary bg-white text-text-primary"
+                  : "border-border-default text-text-placeholder",
+              )}
+            >
+              {personType === "INDIVIDUAL" ? "PF" : "PJ"}
+            </button>
+          ))
+        : null}
+      <Button type="button" variant="ghost" size="icon-sm" onClick={onCancel} aria-label="Cancelar">
+        <XIcon />
+      </Button>
+      <Button type="submit" disabled={submitting} className="h-9">
+        Salvar
+      </Button>
+      {error ? <p className="w-full text-sm text-status-rejected-fg">{error}</p> : null}
     </form>
   )
 }
 
-interface EditableRowProps {
-  code: string
-  name: string
-  isProtected?: boolean
-  onEdited: (patch: { code: string; name: string }) => Promise<void>
-  onDelete: () => Promise<void>
-  error: string | null
-  onError: (message: string) => void
-  children?: React.ReactNode
-}
+// ---------- ações de linha (editar / excluir) ----------
 
-function EditableRow({
-  code,
-  name,
-  isProtected = false,
-  onEdited,
+function RowActions({
+  onEdit,
   onDelete,
-  error,
-  onError,
-  children,
-}: EditableRowProps) {
-  const [editing, setEditing] = useState(false)
-  const [editCode, setEditCode] = useState(code)
-  const [editName, setEditName] = useState(name)
-  const [confirmOpen, setConfirmOpen] = useState(false)
-  const [saving, setSaving] = useState(false)
-
-  const handleSave = async () => {
-    setSaving(true)
-    onError("")
-    try {
-      await onEdited({ code: editCode, name: editName })
-      setEditing(false)
-    } catch (err) {
-      onError(err instanceof Error ? err.message : "Falha ao salvar.")
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  const handleDelete = async () => {
-    onError("")
-    try {
-      await onDelete()
-    } catch (err) {
-      onError(err instanceof Error ? err.message : "Falha ao desativar.")
-    } finally {
-      setConfirmOpen(false)
-    }
-  }
-
+  className,
+}: {
+  onEdit: () => void
+  onDelete: () => void
+  className?: string
+}) {
   return (
-    <div className="overflow-hidden rounded-lg border border-border">
-      <div className="grid grid-cols-1 gap-3 p-3 sm:grid-cols-[8rem_1fr_auto] sm:items-center">
-        <span className="font-mono text-xs text-foreground">{editCode}</span>
-        <span className="min-w-0 truncate text-sm font-medium text-foreground">{editName}</span>
-        <div className="flex items-center justify-end gap-1">
-          {editing ? (
-            <>
-              <Input
-                value={editCode}
-                onChange={(e) => setEditCode(e.target.value)}
-                maxLength={20}
-                className="h-8 w-24 font-mono text-xs"
-              />
-              <Input
-                value={editName}
-                onChange={(e) => setEditName(e.target.value)}
-                maxLength={100}
-                className="h-8 w-44 text-sm"
-              />
-              <div className="flex items-center gap-1">
-                <Button
-                  size="icon-xs"
-                  variant="ghost"
-                  onClick={() => setEditing(false)}
-                  title="Cancelar"
-                >
-                  <XIcon />
-                </Button>
-                <Button
-                  size="icon-xs"
-                  onClick={() => void handleSave()}
-                  disabled={saving}
-                  title="Salvar"
-                >
-                  <CheckIcon />
-                </Button>
-              </div>
-            </>
-          ) : (
-            <div className="flex items-center gap-1">
-              <Button
-                size="icon-xs"
-                variant="ghost"
-                title="Editar"
-                onClick={() => setEditing(true)}
-              >
-                <PencilIcon />
-              </Button>
-              <Button
-                size="icon-xs"
-                variant="ghost"
-                disabled={isProtected}
-                title="Desativar"
-                onClick={() => setConfirmOpen(true)}
-              >
-                <Trash2Icon className="text-muted-foreground" />
-              </Button>
-            </div>
-          )}
-        </div>
-      </div>
-      {confirmOpen ? (
-        <ConfirmedDelete
-          open={confirmOpen}
-          title={name}
-          onCancel={() => setConfirmOpen(false)}
-          onConfirm={() => void handleDelete()}
-        />
-      ) : null}
-      {error ? (
-        <div className="border-t border-border bg-destructive/5 px-3 py-2 text-sm text-destructive">
-          {error}
-        </div>
-      ) : null}
-      {children ? <div className="border-t border-border bg-muted/30">{children}</div> : null}
+    <div className={cn("flex items-center gap-1", className)}>
+      <Button size="icon-xs" variant="ghost" aria-label="Editar" onClick={onEdit} className="text-text-muted">
+        <PencilIcon className="size-4" />
+      </Button>
+      <Button size="icon-xs" variant="ghost" aria-label="Excluir" onClick={onDelete} className="text-text-muted">
+        <Trash2Icon className="size-4" />
+      </Button>
     </div>
   )
 }
 
-function ConfirmedDelete({
-  open,
-  title,
+function EditFields({
+  code,
+  name,
+  onSave,
   onCancel,
-  onConfirm,
 }: {
-  open: boolean
-  title: string
+  code: string
+  name: string
+  onSave: (patch: { code: string; name: string }) => Promise<void>
   onCancel: () => void
-  onConfirm: () => void
 }) {
+  const [editCode, setEditCode] = useState(code)
+  const [editName, setEditName] = useState(name)
+  const [saving, setSaving] = useState(false)
+
   return (
-    <ConfirmDialog
-      open={open}
-      onOpenChange={(next) => (next ? undefined : onCancel())}
-      title="Desativar item?"
-      description={`“${title}” deixará de aparecer nas classificações e não poderá ser selecionado em novos cadastros.`}
-      confirmLabel="Desativar"
-      destructive
-      onConfirm={onConfirm}
-    />
+    <div className="flex flex-1 items-center gap-2" onClick={(event) => event.stopPropagation()}>
+      <Input aria-label="Código" value={editCode} onChange={(e) => setEditCode(e.target.value)} maxLength={20} className={cn(inputClass, "w-24")} />
+      <Input aria-label="Nome" value={editName} onChange={(e) => setEditName(e.target.value)} maxLength={100} className={cn(inputClass, "flex-1")} />
+      <Button size="icon-xs" variant="ghost" aria-label="Cancelar" onClick={onCancel}>
+        <XIcon />
+      </Button>
+      <Button
+        size="icon-xs"
+        aria-label="Salvar"
+        disabled={saving}
+        onClick={async () => {
+          setSaving(true)
+          try {
+            await onSave({ code: editCode, name: editName })
+          } finally {
+            setSaving(false)
+          }
+        }}
+      >
+        <CheckIcon />
+      </Button>
+    </div>
   )
 }
 
-export function ClassificationManager() {
-  const { data: classifications, isLoading, error: queryError } = useClientClassifications()
+// ---------- accordion (classe ou grupo) ----------
+
+interface NodeItem {
+  id: string
+  code: string
+  name: string
+}
+
+interface AccordionNodeProps {
+  parentKind: ParentKind
+  item: NodeItem & { allowedPersonTypes?: PersonType[] }
+  childNodes: NodeItem[]
+  defaultOpen?: boolean
+  onError: (message: string) => void
+}
+
+const CHILD: Record<ParentKind, { kind: ChildKind; singular: string; plural: string; none: string; create: string }> = {
+  class: { kind: "subclass", singular: "subclasse", plural: "subclasses", none: "Sem subclasses", create: "+ Nova subclasse" },
+  group: { kind: "subgroup", singular: "subgrupo", plural: "subgrupos", none: "Sem subgrupos", create: "+ Novo subgrupo" },
+}
+
+/** Figma T13: Accordion/Classe + Subclasse / 1.x + "Nova subclasse". */
+function AccordionNode({ parentKind, item, childNodes, defaultOpen = false, onError }: AccordionNodeProps) {
   const createClassification = useCreateClassification()
   const updateClassification = useUpdateClassification()
   const deleteClassification = useDeleteClassification()
+  const [open, setOpen] = useState(defaultOpen)
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [deleting, setDeleting] = useState<{ kind: ParentKind | ChildKind; node: NodeItem } | null>(null)
+  const [creating, setCreating] = useState(false)
+  const child = CHILD[parentKind]
 
+  const save = (kind: ParentKind | ChildKind, id: string) => async (patch: { code: string; name: string }) => {
+    try {
+      await updateClassification.mutateAsync({ kind, id, input: patch })
+      setEditingId(null)
+    } catch (err) {
+      onError(err instanceof Error ? err.message : "Falha ao salvar.")
+    }
+  }
+
+  return (
+    <div className="overflow-hidden rounded-[12px] border border-border-subtle bg-white">
+      {/* Cabeçalho da classe */}
+      <div className="flex min-h-14 items-center gap-3 px-6">
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-label={open ? "Recolher" : "Expandir"}
+          onClick={() => setOpen((value) => !value)}
+          className="-mr-[3px] flex size-4 items-center justify-center rounded text-text-secondary hover:bg-bg-subtle"
+        >
+          {open ? <ChevronDownIcon className="size-4" /> : <ChevronRightIcon className="size-4" />}
+        </button>
+        {editingId === item.id ? (
+          <EditFields code={item.code} name={item.name} onSave={save(parentKind, item.id)} onCancel={() => setEditingId(null)} />
+        ) : (
+          <>
+            <span className="w-6 text-sm text-text-secondary">{item.code}</span>
+            <span className="text-base font-medium text-text-primary">{item.name}</span>
+            {item.allowedPersonTypes?.map((personType) => (
+              <Tag key={personType}>{personType === "INDIVIDUAL" ? "PF" : "PJ"}</Tag>
+            ))}
+            <span className="ml-auto text-sm text-text-secondary">
+              {childNodes.length === 0
+                ? child.none
+                : `${childNodes.length} ${childNodes.length === 1 ? child.singular : child.plural}`}
+            </span>
+            <RowActions
+              onEdit={() => setEditingId(item.id)}
+              onDelete={() => setDeleting({ kind: parentKind, node: item })}
+            />
+          </>
+        )}
+      </div>
+
+      {/* Subclasses */}
+      {open ? (
+        <div className="border-t border-border-subtle">
+          {childNodes.map((node) => (
+            <div
+              key={node.id}
+              className="group/sub flex min-h-11 items-center gap-3 border-b border-border-subtle pr-6 pl-14 hover:bg-bg-subtle/60"
+            >
+              {editingId === node.id ? (
+                <EditFields code={node.code} name={node.name} onSave={save(child.kind, node.id)} onCancel={() => setEditingId(null)} />
+              ) : (
+                <>
+                  <span className="w-[41px] text-sm text-text-secondary">{node.code}</span>
+                  <span className="text-sm text-text-primary">{node.name}</span>
+                  <RowActions
+                    className="ml-auto opacity-0 transition-opacity group-hover/sub:opacity-100 focus-within:opacity-100"
+                    onEdit={() => setEditingId(node.id)}
+                    onDelete={() => setDeleting({ kind: child.kind, node })}
+                  />
+                </>
+              )}
+            </div>
+          ))}
+          <div className="flex min-h-11 items-center pr-6 pl-14">
+            {creating ? (
+              <InlineEditor
+                allowsPersonTypes={parentKind === "class"}
+                className="my-2 w-full"
+                onCancel={() => setCreating(false)}
+                onSubmit={(values) =>
+                  createClassification
+                    .mutateAsync({ kind: child.kind, parentId: item.id, input: values })
+                    .then(() => {})
+                }
+              />
+            ) : (
+              <button
+                type="button"
+                onClick={() => setCreating(true)}
+                className="text-sm font-semibold text-brand-secondary underline underline-offset-2"
+              >
+                {child.create}
+              </button>
+            )}
+          </div>
+        </div>
+      ) : null}
+
+      {deleting ? (
+        <ConfirmDialog
+          open
+          onOpenChange={(next) => (next ? undefined : setDeleting(null))}
+          title="Excluir item?"
+          description={`“${deleting.node.name}” deixará de aparecer nas classificações e não poderá ser selecionado em novos cadastros.`}
+          confirmLabel="Excluir"
+          destructive
+          onConfirm={async () => {
+            try {
+              await deleteClassification.mutateAsync({ kind: deleting.kind, id: deleting.node.id })
+            } catch (err) {
+              onError(err instanceof Error ? err.message : "Falha ao excluir.")
+            } finally {
+              setDeleting(null)
+            }
+          }}
+        />
+      ) : null}
+    </div>
+  )
+}
+
+// ---------- abas ----------
+
+interface ClassificationManagerProps {
+  tab: ParentKind
+  /** Mostra o editor de nova classe/grupo no topo (botão do cabeçalho). */
+  creating: boolean
+  onCreatingChange: (creating: boolean) => void
+}
+
+const TAB_COPY: Record<ParentKind, { description: string; emptyTitle: string; emptyDescription: string }> = {
+  class: {
+    description: "Classes de clientes segmentam o perfil do cliente (ex.: servidor público, aposentado).",
+    emptyTitle: "Nenhuma classe cadastrada",
+    emptyDescription: "Classes segmentam o perfil do cliente, como servidor público ou aposentado.",
+  },
+  group: {
+    description: "Grupos de clientes agrupam estruturas organizacionais (ex.: grupos econômicos).",
+    emptyTitle: "Nenhum grupo cadastrado",
+    emptyDescription: "Grupos agrupam estruturas organizacionais, como grupos econômicos.",
+  },
+}
+
+export function ClassificationManager({ tab, creating, onCreatingChange }: ClassificationManagerProps) {
+  const { data, isLoading, error: queryError } = useClientClassifications()
+  const createClassification = useCreateClassification()
   const [error, setError] = useState<string | null>(null)
-  const [createClassOpen, setCreateClassOpen] = useState(false)
-  const [createGroupOpen, setCreateGroupOpen] = useState(false)
-  const [subclassFor, setSubclassFor] = useState<string | null>(null)
-  const [subgroupFor, setSubgroupFor] = useState<string | null>(null)
 
-  if (isLoading) {
-    return <Loading />
-  }
-
+  if (isLoading) return <Loading />
   if (queryError) {
-    return (
-      <ErrorNote className="m-0">
-        Não foi possível carregar as classificações. {queryError.message}
-      </ErrorNote>
-    )
+    return <ErrorNote className="m-0">Não foi possível carregar as classificações. {queryError.message}</ErrorNote>
   }
 
-  const classes = classifications?.classes ?? []
-  const groups = classifications?.groups ?? []
+  const copy = TAB_COPY[tab]
+  const nodes =
+    tab === "class"
+      ? (data?.classes ?? []).map((c) => ({ item: c, children: c.subclasses }))
+      : (data?.groups ?? []).map((g) => ({ item: g, children: g.subgroups }))
 
   return (
-    <div className="space-y-8">
+    <div className="flex flex-col gap-3">
+      <p className="text-sm text-text-secondary">{copy.description}</p>
       {error ? <ErrorNote className="m-0">{error}</ErrorNote> : null}
-
-      <section className="space-y-3">
-        <div className="flex items-center justify-between gap-4">
-          <div>
-            <h2 className="text-sm font-semibold text-foreground">Classes de clientes</h2>
-            <p className="text-xs text-muted-foreground">
-              Segmentam o perfil do cliente (ex.: servidor público, aposentado).
-            </p>
-          </div>
-          <Button size="sm" variant="outline" onClick={() => setCreateClassOpen(true)}>
-            <PlusIcon />
-            Adicionar classe
-          </Button>
-        </div>
-
-        {createClassOpen ? (
-          <InlineEditor
-            allowsPersonTypes
-            onCancel={() => setCreateClassOpen(false)}
-            onSubmit={(values) =>
-              createClassification.mutateAsync({ kind: "class", input: values }).then(() => {})
-            }
+      {creating ? (
+        <InlineEditor
+          allowsPersonTypes={tab === "class"}
+          onCancel={() => onCreatingChange(false)}
+          onSubmit={(values) => createClassification.mutateAsync({ kind: tab, input: values }).then(() => {})}
+        />
+      ) : null}
+      {nodes.length === 0 ? (
+        <EmptyState title={copy.emptyTitle} description={copy.emptyDescription} />
+      ) : (
+        nodes.map(({ item, children }, index) => (
+          <AccordionNode
+            key={item.id}
+            parentKind={tab}
+            item={item}
+            childNodes={children}
+            defaultOpen={index === nodes.length - 1 && children.length > 0}
+            onError={setError}
           />
-        ) : null}
-
-        {classes.length === 0 ? (
-          <EmptyList label="Nenhuma classe cadastrada." />
-        ) : (
-          <div className="space-y-2">
-            {classes.map((clientClass) => (
-              <ClassRow
-                key={clientClass.id}
-                clientClass={clientClass}
-                createClassification={createClassification}
-                updateClassification={updateClassification}
-                deleteClassification={deleteClassification}
-                subclassFor={subclassFor}
-                onSubclassForChange={setSubclassFor}
-                onError={setError}
-              />
-            ))}
-          </div>
-        )}
-      </section>
-
-      <section className="space-y-3">
-        <div className="flex items-center justify-between gap-4">
-          <div>
-            <h2 className="text-sm font-semibold text-foreground">Grupos de clientes</h2>
-            <p className="text-xs text-muted-foreground">
-              Agrupam estruturas organizacionais (ex.: grupos econômicos).
-            </p>
-          </div>
-          <Button size="sm" variant="outline" onClick={() => setCreateGroupOpen(true)}>
-            <PlusIcon />
-            Adicionar grupo
-          </Button>
-        </div>
-
-        {createGroupOpen ? (
-          <InlineEditor
-            onCancel={() => setCreateGroupOpen(false)}
-            onSubmit={(values) =>
-              createClassification.mutateAsync({ kind: "group", input: values }).then(() => {})
-            }
-          />
-        ) : null}
-
-        {groups.length === 0 ? (
-          <EmptyList label="Nenhum grupo cadastrado." />
-        ) : (
-          <div className="space-y-2">
-            {groups.map((group) => (
-              <GroupRow
-                key={group.id}
-                group={group}
-                createClassification={createClassification}
-                updateClassification={updateClassification}
-                deleteClassification={deleteClassification}
-                subgroupFor={subgroupFor}
-                onSubgroupForChange={setSubgroupFor}
-                onError={setError}
-              />
-            ))}
-          </div>
-        )}
-      </section>
+        ))
+      )}
     </div>
-  )
-}
-
-function EmptyList({ label }: { label: string }) {
-  return (
-    <div className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-      {label}
-    </div>
-  )
-}
-
-interface MutationHooks {
-  createClassification: ReturnType<typeof useCreateClassification>
-  updateClassification: ReturnType<typeof useUpdateClassification>
-  deleteClassification: ReturnType<typeof useDeleteClassification>
-}
-
-function ClassRow({
-  clientClass,
-  createClassification,
-  updateClassification,
-  deleteClassification,
-  subclassFor,
-  onSubclassForChange,
-  onError,
-}: MutationHooks & {
-  clientClass: ClientClassRef
-  subclassFor: string | null
-  onSubclassForChange: (id: string | null) => void
-  onError: (message: string) => void
-}) {
-  const [rowError, setRowError] = useState<string | null>(null)
-  const localError = (message: string) => {
-    onError(message)
-    setRowError(message)
-  }
-
-  return (
-    <EditableRow
-      code={clientClass.code}
-      name={clientClass.name}
-      onEdited={(patch) =>
-        updateClassification
-          .mutateAsync({ kind: "class", id: clientClass.id, input: patch })
-          .then(() => {})
-      }
-      onDelete={() =>
-        deleteClassification.mutateAsync({ kind: "class", id: clientClass.id }).then(() => {
-          onError("")
-          setRowError("")
-        })
-      }
-      error={rowError}
-      onError={localError}
-    >
-      <div className="space-y-3 p-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <PersonTypesLabel personTypes={clientClass.allowedPersonTypes} />
-          {clientClass.subclasses.length === 0 ? (
-            <span className="text-xs text-muted-foreground">Sem subclasses</span>
-          ) : null}
-        </div>
-        {clientClass.subclasses.length > 0 ? (
-          <div className="space-y-2">
-            {clientClass.subclasses.map((subclass) => (
-              <EditableRow
-                key={subclass.id}
-                code={subclass.code}
-                name={subclass.name}
-                onEdited={(patch) =>
-                  updateClassification
-                    .mutateAsync({
-                      kind: "subclass",
-                      id: subclass.id,
-                      input: patch,
-                    })
-                    .then(() => {})
-                }
-                onDelete={() =>
-                  deleteClassification
-                    .mutateAsync({ kind: "subclass", id: subclass.id })
-                    .then(() => {
-                      onError("")
-                      setRowError("")
-                    })
-                }
-                error={rowError}
-                onError={localError}
-              />
-            ))}
-          </div>
-        ) : null}
-        {subclassFor === clientClass.id ? (
-          <InlineEditor
-            allowsPersonTypes
-            onCancel={() => onSubclassForChange(null)}
-            onSubmit={(values) =>
-              createClassification
-                .mutateAsync({ kind: "subclass", parentId: clientClass.id, input: values })
-                .then(() => onSubclassForChange(null))
-            }
-          />
-        ) : (
-          <Button
-            size="xs"
-            variant="ghost"
-            type="button"
-            onClick={() => onSubclassForChange(clientClass.id)}
-          >
-            <PlusIcon />
-            Adicionar subclasse
-          </Button>
-        )}
-      </div>
-    </EditableRow>
-  )
-}
-
-function GroupRow({
-  group,
-  createClassification,
-  updateClassification,
-  deleteClassification,
-  subgroupFor,
-  onSubgroupForChange,
-  onError,
-}: MutationHooks & {
-  group: ClientGroupRef
-  subgroupFor: string | null
-  onSubgroupForChange: (id: string | null) => void
-  onError: (message: string) => void
-}) {
-  const [rowError, setRowError] = useState<string | null>(null)
-  const localError = (message: string) => {
-    onError(message)
-    setRowError(message)
-  }
-
-  return (
-    <EditableRow
-      code={group.code}
-      name={group.name}
-      onEdited={(patch) =>
-        updateClassification
-          .mutateAsync({ kind: "group", id: group.id, input: patch })
-          .then(() => {})
-      }
-      onDelete={() =>
-        deleteClassification.mutateAsync({ kind: "group", id: group.id }).then(() => {
-          onError("")
-          setRowError("")
-        })
-      }
-      error={rowError}
-      onError={localError}
-    >
-      <div className="space-y-3 p-3">
-        {group.subgroups.length === 0 ? (
-          <span className="text-xs text-muted-foreground">Sem subgrupos</span>
-        ) : (
-          <div className="space-y-2">
-            {group.subgroups.map((subgroup) => (
-              <EditableRow
-                key={subgroup.id}
-                code={subgroup.code}
-                name={subgroup.name}
-                onEdited={(patch) =>
-                  updateClassification
-                    .mutateAsync({
-                      kind: "subgroup",
-                      id: subgroup.id,
-                      input: patch,
-                    })
-                    .then(() => {})
-                }
-                onDelete={() =>
-                  deleteClassification
-                    .mutateAsync({ kind: "subgroup", id: subgroup.id })
-                    .then(() => {
-                      onError("")
-                      setRowError("")
-                    })
-                }
-                error={rowError}
-                onError={localError}
-              />
-            ))}
-          </div>
-        )}
-        {subgroupFor === group.id ? (
-          <InlineEditor
-            onCancel={() => onSubgroupForChange(null)}
-            onSubmit={(values) =>
-              createClassification
-                .mutateAsync({ kind: "subgroup", parentId: group.id, input: values })
-                .then(() => onSubgroupForChange(null))
-            }
-          />
-        ) : (
-          <Button
-            size="xs"
-            variant="ghost"
-            type="button"
-            onClick={() => onSubgroupForChange(group.id)}
-          >
-            <PlusIcon />
-            Adicionar subgrupo
-          </Button>
-        )}
-      </div>
-    </EditableRow>
   )
 }

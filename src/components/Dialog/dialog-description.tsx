@@ -9,7 +9,7 @@ export function DialogDescription({
 }: React.ComponentProps<typeof DialogPrimitive.Description>) {
   return (
     <DialogPrimitive.Description
-      className={cn("mt-1 text-sm text-muted-foreground", className)}
+      className={cn("text-sm text-text-secondary", className)}
       {...props}
     />
   )

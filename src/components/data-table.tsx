@@ -4,8 +4,6 @@ import { cn } from "cn"
 import {
   ArrowDownIcon,
   ArrowUpIcon,
-  CheckIcon,
-  CopyIcon,
   PencilIcon,
   Trash2Icon,
 } from "lucide-react"
@@ -53,40 +51,6 @@ export interface DataTableProps<T> {
   hideActions?: boolean
 }
 
-function CopyIdButton({ id }: { id: string }) {
-  const [copied, setCopied] = useState(false)
-
-  const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(id)
-      setCopied(true)
-      window.setTimeout(() => setCopied(false), 1500)
-    } catch {
-      // clipboard indisponível — ignora
-    }
-  }
-
-  return (
-    <Button
-      size="icon-xs"
-      variant="ghost"
-      title="Copiar ID"
-      aria-label="Copiar ID"
-      className="opacity-0 transition-opacity group-hover/row:opacity-100 focus-visible:opacity-100"
-      onClick={(event) => {
-        event.stopPropagation()
-        void handleCopy()
-      }}
-    >
-      {copied ? (
-        <CheckIcon className="text-success" />
-      ) : (
-        <CopyIcon className="text-muted-foreground" />
-      )}
-    </Button>
-  )
-}
-
 export function DataTable<T>({
   columns,
   rows,
@@ -108,9 +72,10 @@ export function DataTable<T>({
   return (
     <>
       <div className="w-full overflow-x-auto">
-        <table className="w-full border-collapse text-sm">
+        <table className="w-full border-separate border-spacing-0 text-sm">
           <thead>
-            <tr className="border-b border-border">
+            {/* Figma: Table/Header — fundo #f5f6fa, 48 px, cantos arredondados */}
+            <tr>
               {columns.map((column) => {
                 const sortable = !!column.sortValue && !!onSortChange
                 const isActive = sortKey === column.key
@@ -119,7 +84,7 @@ export function DataTable<T>({
                     key={column.key}
                     scope="col"
                     className={cn(
-                      "px-4 py-2 text-left align-middle text-xs font-medium whitespace-nowrap text-muted-foreground",
+                      "h-12 bg-bg-subtle px-6 text-left align-middle text-sm font-semibold whitespace-nowrap text-text-primary first:rounded-l-[12px] last:rounded-r-[12px]",
                       column.align === "right" && "text-right",
                       column.headerClassName,
                     )}
@@ -129,17 +94,17 @@ export function DataTable<T>({
                         type="button"
                         onClick={() => onSortChange?.(column)}
                         className={cn(
-                          "inline-flex items-center gap-1 rounded-sm transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none",
+                          "inline-flex items-center gap-1 rounded-sm transition-colors hover:text-brand-secondary focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none",
                           column.align === "right" && "flex-row-reverse",
-                          isActive && "text-foreground",
+                          
                         )}
                       >
                         {column.header}
                         {isActive ? (
                           sortDirection === "asc" ? (
-                            <ArrowUpIcon className="size-3" />
+                            <ArrowUpIcon className="size-3.5" />
                           ) : (
-                            <ArrowDownIcon className="size-3" />
+                            <ArrowDownIcon className="size-3.5" />
                           )
                         ) : null}
                       </button>
@@ -152,7 +117,7 @@ export function DataTable<T>({
               {!hideActions && (
                 <th
                   scope="col"
-                  className="w-28 px-4 py-2 text-right align-middle text-xs font-medium whitespace-nowrap text-muted-foreground"
+                  className="h-12 w-28 rounded-r-[12px] bg-bg-subtle px-6 text-right align-middle text-sm font-semibold whitespace-nowrap text-text-primary"
                 >
                   Ações
                 </th>
@@ -170,9 +135,8 @@ export function DataTable<T>({
                 <tr
                   key={getRowId(row)}
                   className={cn(
-                    "group/row border-b border-border/50 last:border-b-0",
-                    onRowClick &&
-                      "cursor-pointer transition-colors duration-200 hover:bg-secondary/40",
+                    "group/row",
+                    onRowClick && "cursor-pointer transition-colors duration-200 hover:bg-bg-subtle/60",
                   )}
                   onClick={onRowClick ? () => onRowClick(row) : undefined}
                 >
@@ -180,7 +144,7 @@ export function DataTable<T>({
                     <td
                       key={column.key}
                       className={cn(
-                        "px-4 py-2.5 align-middle text-muted-foreground",
+                        "h-14 border-b border-border-subtle px-6 py-2 align-middle text-sm whitespace-nowrap text-text-primary",
                         column.align === "right" && "text-right",
                         column.className,
                       )}
@@ -189,9 +153,8 @@ export function DataTable<T>({
                     </td>
                   ))}
                   {!hideActions && (
-                    <td className="px-4 py-2.5 text-right align-middle whitespace-nowrap">
+                    <td className="h-14 border-b border-border-subtle px-6 py-2 text-right align-middle whitespace-nowrap">
                       <div className="inline-flex items-center justify-end gap-1">
-                        <CopyIdButton id={getRowId(row)} />
                         <Button
                           type="button"
                           size="icon-xs"
@@ -200,7 +163,7 @@ export function DataTable<T>({
                           aria-label="Editar"
                           disabled={!hasEdit || !isEditAllowed}
                           className={cn(
-                            "text-muted-foreground transition-colors",
+                            "text-text-muted transition-colors",
                             hasEdit && isEditAllowed
                               ? "hover:text-foreground hover:bg-secondary"
                               : "opacity-30 cursor-not-allowed",
@@ -215,7 +178,7 @@ export function DataTable<T>({
                             }
                           }}
                         >
-                          <PencilIcon className="size-3.5" />
+                          <PencilIcon className="size-4" />
                         </Button>
                         <Button
                           type="button"
@@ -227,7 +190,7 @@ export function DataTable<T>({
                           aria-label="Excluir"
                           disabled={!hasDelete || !isDeleteAllowed}
                           className={cn(
-                            "text-muted-foreground transition-colors",
+                            "text-text-muted transition-colors",
                             hasDelete && isDeleteAllowed
                               ? "hover:text-destructive hover:bg-destructive/10"
                               : "opacity-30 cursor-not-allowed",
@@ -238,7 +201,7 @@ export function DataTable<T>({
                             setDeletingRow(row)
                           }}
                         >
-                          <Trash2Icon className="size-3.5" />
+                          <Trash2Icon className="size-4" />
                         </Button>
                       </div>
                     </td>

@@ -1,15 +1,6 @@
 "use client"
 
-import type { LucideIcon } from "lucide-react"
-import {
-  BanknoteIcon,
-  ContactIcon,
-  FileTextIcon,
-  FolderTreeIcon,
-  LayoutDashboardIcon,
-  LockKeyholeIcon,
-  UsersIcon,
-} from "lucide-react"
+import { cn } from "cn"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 
@@ -18,114 +9,68 @@ import { Sidebar as SidebarPrimitive } from "@/components/SidebarPrimitives"
 interface NavLink {
   href: string
   label: string
-  icon: LucideIcon
-  match: (pathname: string) => boolean
+  prefixes: string[]
 }
 
-const sections: Array<{ label: string; links: NavLink[] }> = [
-  {
-    label: "Visão geral",
-    links: [
-      {
-        href: "/",
-        label: "Painel",
-        icon: LayoutDashboardIcon,
-        match: (pathname) => pathname === "/",
-      },
-    ],
-  },
-  {
-    label: "Comercial",
-    links: [
-      {
-        href: "/clients",
-        label: "Clientes",
-        icon: UsersIcon,
-        match: (pathname) => pathname === "/clients" || pathname.startsWith("/clients/"),
-      },
-      {
-        href: "/proposals",
-        label: "Propostas",
-        icon: FileTextIcon,
-        match: (pathname) => pathname === "/proposals" || pathname.startsWith("/proposals/"),
-      },
-      {
-        href: "/products",
-        label: "Produtos",
-        icon: FolderTreeIcon,
-        match: (pathname) => pathname === "/products" || pathname.startsWith("/products/"),
-      },
-    ],
-  },
-  {
-    label: "Administração",
-    links: [
-      
-      {
-        href: "/suppliers",
-        label: "Fornecedores",
-        icon: BanknoteIcon,
-        match: (pathname) => pathname === "/suppliers" || pathname.startsWith("/suppliers/"),
-      },
-      {
-        href: "/operators",
-        label: "Operadores",
-        icon: ContactIcon,
-        match: (pathname) => pathname === "/operators" || pathname.startsWith("/operators/"),
-      },
-      {
-        href: "/users",
-        label: "Usuários",
-        icon: UsersIcon,
-        match: (pathname) => pathname === "/users" || pathname.startsWith("/users/"),
-      },
-      {
-        href: "/roles",
-        label: "Perfis & Acessos",
-        icon: LockKeyholeIcon,
-        match: (pathname) => pathname === "/roles" || pathname.startsWith("/roles/"),
-      },
-      {
-        href: "/classifications",
-        label: "Classificações",
-        icon: FolderTreeIcon,
-        match: (pathname) => pathname === "/classifications",
-      },
-    ],
-  },
+function matches(pathname: string, prefixes: string[]): boolean {
+  return prefixes.some((prefix) =>
+    prefix === "/" ? pathname === "/" : pathname === prefix || pathname.startsWith(`${prefix}/`),
+  )
+}
+
+// Figma: Painel Creditamos › Sidebar — dois grupos separados por uma linha divisória.
+const groups: NavLink[][] = [
+  [
+    { href: "/", label: "Painel", prefixes: ["/"] },
+    { href: "/proposals", label: "Propostas", prefixes: ["/proposals"] },
+    { href: "/clients", label: "Clientes", prefixes: ["/clients"] },
+  ],
+  [
+    {
+      href: "/products",
+      label: "Produtos & Parceiros",
+      prefixes: ["/products", "/suppliers", "/operators"],
+    },
+    { href: "/classifications", label: "Classificações", prefixes: ["/classifications"] },
+    { href: "/users", label: "Equipe & Acessos", prefixes: ["/users", "/roles"] },
+  ],
 ]
 
 export function SidebarNav() {
   const pathname = usePathname()
 
   return (
-    <>
-      {sections.map((section) => (
-        <SidebarPrimitive.Group key={section.label}>
-          <SidebarPrimitive.GroupLabel className="h-6 pt-4 pb-1 text-[11px] font-medium text-sidebar-foreground/50">
-            {section.label}
-          </SidebarPrimitive.GroupLabel>
-          <SidebarPrimitive.Menu>
-            {section.links.map(({ href, label, icon: Icon, match }) => {
-              const isActive = match(pathname)
+    <nav className="flex flex-col">
+      {groups.map((links, index) => (
+        <div key={links[0].href}>
+          {index > 0 ? <div className="my-[26px] h-px bg-sidebar-border" /> : null}
+          <SidebarPrimitive.Menu className="gap-[2px] pr-[53px]">
+            {links.map(({ href, label, prefixes }) => {
+              const isActive = matches(pathname, prefixes)
               return (
-                <SidebarPrimitive.MenuItem key={href}>
-                  <SidebarPrimitive.MenuButton
-                    render={<Link href={href} />}
-                    isActive={isActive}
-                    tooltip={label}
+                <SidebarPrimitive.MenuItem key={href} className="relative">
+                  {isActive ? (
+                    <span
+                      aria-hidden
+                      className="absolute top-0 left-0 h-full w-[5px] rounded-r-[4px] bg-brand-primary"
+                    />
+                  ) : null}
+                  <Link
+                    href={href}
                     aria-current={isActive ? "page" : undefined}
-                    size="sm"
+                    className={cn(
+                      "ml-[25px] flex h-12 items-center rounded-[24px] pl-[53px] text-sm font-semibold tracking-[0.3px] text-white transition-colors",
+                      isActive ? "bg-brand-primary" : "hover:bg-white/10",
+                    )}
                   >
-                    <Icon />
-                    <span>{label}</span>
-                  </SidebarPrimitive.MenuButton>
+                    {label}
+                  </Link>
                 </SidebarPrimitive.MenuItem>
               )
             })}
           </SidebarPrimitive.Menu>
-        </SidebarPrimitive.Group>
+        </div>
       ))}
-    </>
+    </nav>
   )
 }

@@ -17,6 +17,7 @@ interface SegmentedControlProps<Value extends string> {
   buttonClassName?: string
 }
 
+/** Figma: Filtro / Situação — Todos · Ativos · Inativos. */
 export function SegmentedControl<Value extends string>({
   options,
   value,
@@ -30,7 +31,7 @@ export function SegmentedControl<Value extends string>({
     <div
       role="group"
       className={cn(
-        "inline-grid auto-cols-fr grid-flow-col gap-0.5 rounded-md bg-muted p-0.5",
+        "inline-grid h-[38px] auto-cols-max grid-flow-col gap-0.5 rounded-[10px] bg-bg-subtle p-1",
         disabled && "opacity-60",
         className,
       )}
@@ -46,10 +47,10 @@ export function SegmentedControl<Value extends string>({
             aria-pressed={selected}
             onClick={() => onValueChange(option.value)}
             className={cn(
-              "h-8 rounded-[5px] px-3 text-sm font-medium whitespace-nowrap transition-colors outline-none select-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none",
+              "h-[30px] rounded-[8px] px-3 text-sm font-medium whitespace-nowrap transition-colors outline-none select-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none",
               selected
-                ? "bg-background text-foreground shadow-xs"
-                : "text-muted-foreground hover:text-foreground",
+                ? "bg-white font-semibold text-text-primary shadow-[0_1px_3px_rgba(3,8,42,0.12)]"
+                : "text-text-secondary hover:text-text-primary",
               buttonClassName,
             )}
           >

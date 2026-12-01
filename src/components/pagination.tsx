@@ -22,18 +22,19 @@ export function Pagination({
   const last = Math.min(page * pageSize, totalItems)
 
   return (
-    <div className="flex items-center justify-between gap-4">
-      <p className="text-xs text-muted-foreground tabular-nums">
+    <div className="flex h-10 items-center justify-between gap-4">
+      <p className="text-sm text-text-secondary tabular-nums">
         {first}–{last} de {totalItems}
       </p>
       <div className="flex items-center gap-3">
-        <span className="text-xs text-muted-foreground tabular-nums">
+        <span className="text-sm text-text-secondary tabular-nums">
           {page} / {totalPages}
         </span>
         <div className="flex items-center gap-1">
           <Button
             variant="ghost"
             size="icon-sm"
+            className="text-text-secondary"
             title="Página anterior"
             aria-label="Página anterior"
             disabled={page <= 1}
@@ -44,6 +45,7 @@ export function Pagination({
           <Button
             variant="ghost"
             size="icon-sm"
+            className="text-text-secondary"
             title="Próxima página"
             aria-label="Próxima página"
             disabled={page >= totalPages}

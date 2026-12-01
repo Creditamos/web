@@ -12,12 +12,13 @@ import { Pagination } from "@/components/pagination"
 import { SearchInput } from "@/components/search-input"
 import { SegmentedControl } from "@/components/segmented-control"
 import { StatusBadge } from "@/components/status-badge"
+import { SectionTabs } from "@/components/section-tabs"
 import { TablePanel } from "@/components/table-panel"
 import { TableSkeleton } from "@/components/table-skeleton"
 import type { Operator } from "@/features/operators"
 import { useDeleteOperator, useOperators } from "@/features/operators"
 import { applyClientTable, useClientTableState } from "@/hooks/use-client-table.hook"
-import { formatDate, maskPhone } from "@/lib/format"
+import { formatDate, formatPhoneIntl } from "@/lib/format"
 import { Can } from "@/lib/scopes"
 
 type ActiveFilter = "all" | "active" | "inactive"
@@ -28,18 +29,13 @@ const ACTIVE_OPTIONS: Array<{ value: ActiveFilter; label: string }> = [
   { value: "inactive", label: "Inativos" },
 ]
 
+// Figma T12: Operador ↑ · Banco · Telefone · Status · Criado em · Ações.
 const columns: DataTableColumn<Operator>[] = [
-  {
-    key: "code",
-    header: "Código",
-    sortValue: (operator) => operator.code,
-    cell: (operator) => <span className="font-mono text-xs text-foreground">{operator.code}</span>,
-  },
   {
     key: "fullName",
     header: "Operador",
     sortValue: (operator) => operator.fullName,
-    cell: (operator) => <span className="font-medium text-foreground">{operator.fullName}</span>,
+    cell: (operator) => <span className="text-text-primary">{operator.fullName}</span>,
   },
   {
     key: "supplier",
@@ -47,11 +43,11 @@ const columns: DataTableColumn<Operator>[] = [
     sortValue: (operator) => operator.supplier?.name ?? "",
     cell: (operator) =>
       operator.supplier ? (
-        <span className="text-sm">
+        <span className="text-text-secondary">
           {operator.supplier.code} · {operator.supplier.name}
         </span>
       ) : (
-        <span className="text-sm text-muted-foreground">—</span>
+        <span className="text-text-placeholder">—</span>
       ),
   },
   {
@@ -59,7 +55,9 @@ const columns: DataTableColumn<Operator>[] = [
     header: "Telefone",
     sortValue: (operator) => operator.phone ?? "",
     cell: (operator) => (
-      <span className="text-sm">{operator.phone ? maskPhone(operator.phone) : "—"}</span>
+      <span className="whitespace-nowrap text-text-secondary">
+        {formatPhoneIntl(operator.phone)}
+      </span>
     ),
   },
   {
@@ -76,7 +74,9 @@ const columns: DataTableColumn<Operator>[] = [
     key: "createdAt",
     header: "Criado em",
     sortValue: (operator) => operator.createdAt,
-    cell: (operator) => <span className="text-sm">{formatDate(operator.createdAt)}</span>,
+    cell: (operator) => (
+      <span className="text-text-secondary">{formatDate(operator.createdAt)}</span>
+    ),
   },
 ]
 
@@ -109,16 +109,17 @@ export default function OperatorsPage() {
   })
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-5">
       <PageHeader
-        title="Operadores"
+        title="Produtos & Parceiros"
         description="Operadores dos bancos parceiros que atendem as propostas de crédito."
         actions={
           <Can scope="operators:create">
-            <Button onClick={() => router.push("/operators/new")}>Cadastrar operador</Button>
+            <Button onClick={() => router.push("/operators/new")}>+ Novo operador</Button>
           </Can>
         }
       />
+      <SectionTabs section="products-partners" />
 
       <TablePanel
         toolbar={
@@ -133,7 +134,7 @@ export default function OperatorsPage() {
               value={state.search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Buscar por nome, banco ou telefone"
-              containerClassName="w-full max-w-72"
+              containerClassName="max-w-[380px]"
             />
           </div>
         }

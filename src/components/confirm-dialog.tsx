@@ -43,7 +43,7 @@ export function ConfirmDialog({
           <Dialog.Title>{title}</Dialog.Title>
           {description ? <Dialog.Description>{description}</Dialog.Description> : null}
         </Dialog.Header>
-        <Dialog.Footer className="px-6 pt-6 pb-6">
+        <Dialog.Footer className="mt-2">
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
             Cancelar
           </Button>

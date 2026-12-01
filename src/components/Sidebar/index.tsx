@@ -10,18 +10,15 @@ import { SidebarUser } from "./sidebar-user"
 function SidebarLayout({ children }: { children: ReactNode }) {
   return (
     <SidebarPrimitive.Provider>
-      <SidebarPrimitive>
+      <SidebarPrimitive className="border-r-0">
         <SidebarPrimitive.Header className="p-0">
           <SidebarBrand />
         </SidebarPrimitive.Header>
-        <SidebarPrimitive.Content>
+        <SidebarPrimitive.Content className="gap-0">
           <SidebarNav />
         </SidebarPrimitive.Content>
-        <SidebarPrimitive.Footer>
-          <SidebarUser />
-        </SidebarPrimitive.Footer>
       </SidebarPrimitive>
-      <SidebarPrimitive.Inset>{children}</SidebarPrimitive.Inset>
+      <SidebarPrimitive.Inset className="bg-white">{children}</SidebarPrimitive.Inset>
     </SidebarPrimitive.Provider>
   )
 }

@@ -12,72 +12,64 @@ import { Pagination } from "@/components/pagination"
 import { SearchInput } from "@/components/search-input"
 import { StatusBadge } from "@/components/status-badge"
 import { TablePanel } from "@/components/table-panel"
+import { Tag } from "@/components/tag"
 import { TableSkeleton } from "@/components/table-skeleton"
 import { type Client, useClients, useDeleteClient } from "@/features/clients"
 import { applyClientTable, useClientTableState } from "@/hooks/use-client-table.hook"
-import { formatDate, maskDocument, maskPhone } from "@/lib/format"
+import { formatDate } from "@/lib/format"
 import { Can } from "@/lib/scopes"
 
+/** Regra provisória de "Cadastro incompleto" (ver P22). */
+function isIncomplete(client: Client): boolean {
+  return !client.phone || !client.bankCode || !client.account || !client.frontDocumentUrl
+}
+
+function clientTypeLabel(client: Client): string {
+  if (client.personType === "CORPORATE") return client.headquarters ? "Filial" : "Matriz"
+  return "Vendedor"
+}
+
+// Figma T05: Cliente ↑ · Classificação · Tipo · Status · Criado em · Ações.
 const columns: DataTableColumn<Client>[] = [
   {
     key: "name",
     header: "Cliente",
     sortValue: (client) => client.name,
+    className: "h-[62px]",
     cell: (client) => (
-      <div className="flex flex-col">
-        <span className="font-medium text-foreground">{client.name}</span>
-        <span className="text-xs text-muted-foreground">{client.code}</span>
+      <div className="flex flex-col items-start gap-1">
+        <span className="font-medium text-text-primary">{client.name}</span>
+        {isIncomplete(client) ? <Tag tone="alert">Cadastro incompleto</Tag> : null}
       </div>
-    ),
-  },
-  {
-    key: "document",
-    header: "Documento",
-    sortValue: (client) => client.documentNumber,
-    cell: (client) => (
-      <span className="font-mono text-xs">{maskDocument(client.documentNumber)}</span>
     ),
   },
   {
     key: "class",
     header: "Classificação",
     sortValue: (client) => client.class?.name ?? "",
-    cell: (client) => (
-      <div className="flex flex-col">
-        <span className="text-sm">
-          {client.class ? `${client.class.code} · ${client.class.name}` : "—"}
-        </span>
-        {client.subclass ? (
-          <span className="text-xs text-muted-foreground">
-            {client.subclass.code} · {client.subclass.name}
-          </span>
-        ) : null}
-      </div>
-    ),
+    cell: (client) =>
+      client.class || client.subclass ? (
+        <div className="flex flex-wrap gap-1.5">
+          {client.class ? (
+            <Tag>
+              {client.class.code} · {client.class.name}
+            </Tag>
+          ) : null}
+          {client.subclass ? (
+            <Tag>
+              {client.subclass.code} · {client.subclass.name}
+            </Tag>
+          ) : null}
+        </div>
+      ) : (
+        <span className="text-text-placeholder">—</span>
+      ),
   },
   {
     key: "personType",
     header: "Tipo",
-    sortValue: (client) => client.personType,
-    cell: (client) => {
-      let label = "PF"
-      if (client.personType === "CORPORATE") {
-        label = client.headquarters ? "Filial" : "Matriz"
-      } else {
-        label = "Vendedor"
-      }
-      return (
-        <span className="inline-flex items-center text-[10px] uppercase font-semibold tracking-wider text-muted-foreground border border-border px-1.5 py-0.5 rounded-md bg-muted/30">
-          {label}
-        </span>
-      )
-    },
-  },
-  {
-    key: "phone",
-    header: "Telefone",
-    sortValue: (client) => client.phone ?? "",
-    cell: (client) => <span className="text-sm">{maskPhone(client.phone)}</span>,
+    sortValue: (client) => clientTypeLabel(client),
+    cell: (client) => <Tag>{clientTypeLabel(client)}</Tag>,
   },
   {
     key: "status",
@@ -93,7 +85,9 @@ const columns: DataTableColumn<Client>[] = [
     key: "createdAt",
     header: "Criado em",
     sortValue: (client) => client.createdAt,
-    cell: (client) => <span className="text-sm">{formatDate(client.createdAt)}</span>,
+    cell: (client) => (
+      <span className="text-text-secondary">{formatDate(client.createdAt)}</span>
+    ),
   },
 ]
 
@@ -115,17 +109,14 @@ export default function ClientsPage() {
   })
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6">
       <PageHeader
         title="Clientes"
         description="Carteira de clientes da operação."
         actions={
           <Can scope="clients:create">
             <Link href="/clients/new">
-              <Button>
-                <UserPlusIcon />
-                Novo cliente
-              </Button>
+              <Button>Novo cliente</Button>
             </Link>
           </Can>
         }
@@ -137,7 +128,7 @@ export default function ClientsPage() {
             value={state.search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Buscar por nome, código ou documento"
-            containerClassName="w-full max-w-72"
+            containerClassName="max-w-[420px]"
           />
         }
         footer={
