@@ -70,10 +70,17 @@ export default function ProductsPage() {
   const { state, setSearch, toggleSort, setPage } = useClientTableState({ sortKey: "name" })
   const [supplierFilter, setSupplierFilter] = useState("")
 
-  const supplierOptions = [...new Set((products ?? []).map((p) => p.supplier).filter(Boolean))]
-    .sort()
-    .map((name) => ({ value: name as string, label: name as string }))
-  const items = (products ?? []).filter((p) => !supplierFilter || p.supplier === supplierFilter)
+  // Filtro por ID do fornecedor (P26): nomes iguais não se misturam.
+  const supplierOptions = [
+    ...new Map(
+      (products ?? [])
+        .filter((p) => p.supplierId && p.supplier)
+        .map((p) => [p.supplierId as string, p.supplier as string]),
+    ),
+  ]
+    .map(([value, label]) => ({ value, label }))
+    .sort((a, b) => a.label.localeCompare(b.label, "pt-BR"))
+  const items = (products ?? []).filter((p) => !supplierFilter || p.supplierId === supplierFilter)
   const { rows, totalItems, totalPages, page, pageSize } = applyClientTable({
     items,
     state,
