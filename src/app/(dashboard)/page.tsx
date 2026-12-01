@@ -14,7 +14,6 @@ import { TableSkeleton } from "@/components/table-skeleton"
 import { Toast } from "@/components/toast"
 import { WhatsappConnectDialog } from "@/components/whatsapp-connect-dialog"
 import { WhatsappStatusBar } from "@/components/whatsapp-status-bar"
-import { useClients } from "@/features/clients"
 import {
   type CreditProposal,
   PROPOSAL_STATUS_LABELS,
@@ -22,7 +21,8 @@ import {
   type ProposalStatusEnum,
   proposalCode,
   proposalOperatorName,
-  useProposals,
+  useDashboardSummary,
+  useRecentProposals,
 } from "@/features/proposals"
 import { formatCurrency, formatDateTime } from "@/lib/format"
 
@@ -96,26 +96,17 @@ function plural(count: number, singular: string, pluralForm: string): string {
 
 export default function DashboardPage(): JSX.Element {
   const router = useRouter()
-  const { data: clients, isLoading: clientsLoading } = useClients()
-  const { data: proposals, isLoading: proposalsLoading } = useProposals()
   const [tab, setTab] = useState("all")
+  const tabStatus = RECENT_TABS.find((item) => item.value === tab)?.status
+  // P18: totais calculados no banco e só as 6 propostas recentes, em vez das listas inteiras.
+  const { data: summary, isLoading: summaryLoading } = useDashboardSummary()
+  const { data: recent, isLoading: proposalsLoading } = useRecentProposals(RECENT_LIMIT, tabStatus)
   const [connectOpen, setConnectOpen] = useState(false)
   const [toastOpen, setToastOpen] = useState(false)
   const showConnectedToast = useCallback(() => setToastOpen(true), [])
   const hideToast = useCallback(() => setToastOpen(false), [])
 
-  const activeClients = clients?.filter((client) => client.isActive).length ?? 0
-  const approved = proposals?.filter((proposal) => proposal.status === "APPROVED") ?? []
-  const approvedLimit = approved.reduce(
-    (sum, proposal) => sum + Number(proposal.requestedAmount),
-    0,
-  )
-  const pending = proposals?.filter((proposal) => proposal.status === "PENDING").length ?? 0
-
-  const tabStatus = RECENT_TABS.find((item) => item.value === tab)?.status
-  const recentProposals = (proposals ?? [])
-    .filter((proposal) => !tabStatus || proposal.status === tabStatus)
-    .slice(0, RECENT_LIMIT)
+  const recentProposals = recent ?? []
 
   return (
     <div className="flex flex-col">
@@ -126,25 +117,25 @@ export default function DashboardPage(): JSX.Element {
       <div className="mt-10 grid grid-cols-1 gap-7 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           label="Propostas"
-          value={proposalsLoading ? "—" : (proposals?.length ?? 0)}
+          value={summaryLoading ? "—" : (summary?.proposals ?? 0)}
           hint="Enviadas na operação"
           trend
         />
         <StatCard
           label="Clientes ativos"
-          value={clientsLoading ? "—" : activeClients}
-          hint={`de ${clients?.length ?? 0} na carteira`}
+          value={summaryLoading ? "—" : (summary?.activeClients ?? 0)}
+          hint={`de ${summary?.totalClients ?? 0} na carteira`}
           trend
         />
         <StatCard
           label="Limite aprovado"
-          value={proposalsLoading ? "—" : formatCurrency(approvedLimit)}
-          hint={plural(approved.length, "proposta aprovada", "propostas aprovadas")}
+          value={summaryLoading ? "—" : formatCurrency(summary?.approvedLimit ?? 0)}
+          hint={plural(summary?.approvedCount ?? 0, "proposta aprovada", "propostas aprovadas")}
           trend
         />
         <StatCard
           label="Pendências"
-          value={proposalsLoading ? "—" : pending}
+          value={summaryLoading ? "—" : (summary?.pending ?? 0)}
           hint="Aguardando decisão"
         />
       </div>
