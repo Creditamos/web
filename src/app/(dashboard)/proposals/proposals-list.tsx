@@ -108,9 +108,11 @@ export function ProposalsList({ initialNewOpen = false }: ProposalsListProps) {
   const [newOpen, setNewOpen] = useState(initialNewOpen)
   const [statusFilter, setStatusFilter] = useState("")
   const [productFilter, setProductFilter] = useState("")
-  const { data: proposals, isLoading, error } = useProposals(
-    (statusFilter || undefined) as ProposalStatusEnum | undefined,
-  )
+  const {
+    data: proposals,
+    isLoading,
+    error,
+  } = useProposals((statusFilter || undefined) as ProposalStatusEnum | undefined)
   const { data: products } = useProducts()
   const { state, setSearch, toggleSort, setPage } = useClientTableState({
     sortKey: "createdAt",

@@ -148,6 +148,9 @@ export function proposalOperatorName(proposal: Pick<CreditProposal, "operator">)
 }
 
 /** Código exibido da proposta (Figma: "#01A147FE"). `length` = quantidade de caracteres. */
-export function proposalCode(proposal: Pick<CreditProposal, "externalKey" | "id">, length = 8): string {
+export function proposalCode(
+  proposal: Pick<CreditProposal, "externalKey" | "id">,
+  length = 8,
+): string {
   return `#${(proposal.externalKey ?? proposal.id).replace(/^#/, "").slice(0, length).toUpperCase()}`
 }

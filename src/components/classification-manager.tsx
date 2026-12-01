@@ -1,7 +1,14 @@
 "use client"
 
 import { cn } from "cn"
-import { CheckIcon, ChevronDownIcon, ChevronRightIcon, PencilIcon, Trash2Icon, XIcon } from "lucide-react"
+import {
+  CheckIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  PencilIcon,
+  Trash2Icon,
+  XIcon,
+} from "lucide-react"
 import { useState } from "react"
 
 import { Button } from "@/components/button"
@@ -133,10 +140,22 @@ function RowActions({
 }) {
   return (
     <div className={cn("flex items-center gap-1", className)}>
-      <Button size="icon-xs" variant="ghost" aria-label="Editar" onClick={onEdit} className="text-text-muted">
+      <Button
+        size="icon-xs"
+        variant="ghost"
+        aria-label="Editar"
+        onClick={onEdit}
+        className="text-text-muted"
+      >
         <PencilIcon className="size-4" />
       </Button>
-      <Button size="icon-xs" variant="ghost" aria-label="Excluir" onClick={onDelete} className="text-text-muted">
+      <Button
+        size="icon-xs"
+        variant="ghost"
+        aria-label="Excluir"
+        onClick={onDelete}
+        className="text-text-muted"
+      >
         <Trash2Icon className="size-4" />
       </Button>
     </div>
@@ -159,9 +178,21 @@ function EditFields({
   const [saving, setSaving] = useState(false)
 
   return (
-    <div className="flex flex-1 items-center gap-2" onClick={(event) => event.stopPropagation()}>
-      <Input aria-label="Código" value={editCode} onChange={(e) => setEditCode(e.target.value)} maxLength={20} className={cn(inputClass, "w-24")} />
-      <Input aria-label="Nome" value={editName} onChange={(e) => setEditName(e.target.value)} maxLength={100} className={cn(inputClass, "flex-1")} />
+    <div className="flex flex-1 items-center gap-2">
+      <Input
+        aria-label="Código"
+        value={editCode}
+        onChange={(e) => setEditCode(e.target.value)}
+        maxLength={20}
+        className={cn(inputClass, "w-24")}
+      />
+      <Input
+        aria-label="Nome"
+        value={editName}
+        onChange={(e) => setEditName(e.target.value)}
+        maxLength={100}
+        className={cn(inputClass, "flex-1")}
+      />
       <Button size="icon-xs" variant="ghost" aria-label="Cancelar" onClick={onCancel}>
         <XIcon />
       </Button>
@@ -200,30 +231,54 @@ interface AccordionNodeProps {
   onError: (message: string) => void
 }
 
-const CHILD: Record<ParentKind, { kind: ChildKind; singular: string; plural: string; none: string; create: string }> = {
-  class: { kind: "subclass", singular: "subclasse", plural: "subclasses", none: "Sem subclasses", create: "+ Nova subclasse" },
-  group: { kind: "subgroup", singular: "subgrupo", plural: "subgrupos", none: "Sem subgrupos", create: "+ Novo subgrupo" },
+const CHILD: Record<
+  ParentKind,
+  { kind: ChildKind; singular: string; plural: string; none: string; create: string }
+> = {
+  class: {
+    kind: "subclass",
+    singular: "subclasse",
+    plural: "subclasses",
+    none: "Sem subclasses",
+    create: "+ Nova subclasse",
+  },
+  group: {
+    kind: "subgroup",
+    singular: "subgrupo",
+    plural: "subgrupos",
+    none: "Sem subgrupos",
+    create: "+ Novo subgrupo",
+  },
 }
 
 /** Figma T13: Accordion/Classe + Subclasse / 1.x + "Nova subclasse". */
-function AccordionNode({ parentKind, item, childNodes, defaultOpen = false, onError }: AccordionNodeProps) {
+function AccordionNode({
+  parentKind,
+  item,
+  childNodes,
+  defaultOpen = false,
+  onError,
+}: AccordionNodeProps) {
   const createClassification = useCreateClassification()
   const updateClassification = useUpdateClassification()
   const deleteClassification = useDeleteClassification()
   const [open, setOpen] = useState(defaultOpen)
   const [editingId, setEditingId] = useState<string | null>(null)
-  const [deleting, setDeleting] = useState<{ kind: ParentKind | ChildKind; node: NodeItem } | null>(null)
+  const [deleting, setDeleting] = useState<{ kind: ParentKind | ChildKind; node: NodeItem } | null>(
+    null,
+  )
   const [creating, setCreating] = useState(false)
   const child = CHILD[parentKind]
 
-  const save = (kind: ParentKind | ChildKind, id: string) => async (patch: { code: string; name: string }) => {
-    try {
-      await updateClassification.mutateAsync({ kind, id, input: patch })
-      setEditingId(null)
-    } catch (err) {
-      onError(err instanceof Error ? err.message : "Falha ao salvar.")
+  const save =
+    (kind: ParentKind | ChildKind, id: string) => async (patch: { code: string; name: string }) => {
+      try {
+        await updateClassification.mutateAsync({ kind, id, input: patch })
+        setEditingId(null)
+      } catch (err) {
+        onError(err instanceof Error ? err.message : "Falha ao salvar.")
+      }
     }
-  }
 
   return (
     <div className="overflow-hidden rounded-[12px] border border-border-subtle bg-white">
@@ -239,7 +294,12 @@ function AccordionNode({ parentKind, item, childNodes, defaultOpen = false, onEr
           {open ? <ChevronDownIcon className="size-4" /> : <ChevronRightIcon className="size-4" />}
         </button>
         {editingId === item.id ? (
-          <EditFields code={item.code} name={item.name} onSave={save(parentKind, item.id)} onCancel={() => setEditingId(null)} />
+          <EditFields
+            code={item.code}
+            name={item.name}
+            onSave={save(parentKind, item.id)}
+            onCancel={() => setEditingId(null)}
+          />
         ) : (
           <>
             <span className="w-6 text-sm text-text-secondary">{item.code}</span>
@@ -269,7 +329,12 @@ function AccordionNode({ parentKind, item, childNodes, defaultOpen = false, onEr
               className="group/sub flex min-h-11 items-center gap-3 border-b border-border-subtle pr-6 pl-14 hover:bg-bg-subtle/60"
             >
               {editingId === node.id ? (
-                <EditFields code={node.code} name={node.name} onSave={save(child.kind, node.id)} onCancel={() => setEditingId(null)} />
+                <EditFields
+                  code={node.code}
+                  name={node.name}
+                  onSave={save(child.kind, node.id)}
+                  onCancel={() => setEditingId(null)}
+                />
               ) : (
                 <>
                   <span className="w-[41px] text-sm text-text-secondary">{node.code}</span>
@@ -340,9 +405,13 @@ interface ClassificationManagerProps {
   onCreatingChange: (creating: boolean) => void
 }
 
-const TAB_COPY: Record<ParentKind, { description: string; emptyTitle: string; emptyDescription: string }> = {
+const TAB_COPY: Record<
+  ParentKind,
+  { description: string; emptyTitle: string; emptyDescription: string }
+> = {
   class: {
-    description: "Classes de clientes segmentam o perfil do cliente (ex.: servidor público, aposentado).",
+    description:
+      "Classes de clientes segmentam o perfil do cliente (ex.: servidor público, aposentado).",
     emptyTitle: "Nenhuma classe cadastrada",
     emptyDescription: "Classes segmentam o perfil do cliente, como servidor público ou aposentado.",
   },
@@ -353,14 +422,22 @@ const TAB_COPY: Record<ParentKind, { description: string; emptyTitle: string; em
   },
 }
 
-export function ClassificationManager({ tab, creating, onCreatingChange }: ClassificationManagerProps) {
+export function ClassificationManager({
+  tab,
+  creating,
+  onCreatingChange,
+}: ClassificationManagerProps) {
   const { data, isLoading, error: queryError } = useClientClassifications()
   const createClassification = useCreateClassification()
   const [error, setError] = useState<string | null>(null)
 
   if (isLoading) return <Loading />
   if (queryError) {
-    return <ErrorNote className="m-0">Não foi possível carregar as classificações. {queryError.message}</ErrorNote>
+    return (
+      <ErrorNote className="m-0">
+        Não foi possível carregar as classificações. {queryError.message}
+      </ErrorNote>
+    )
   }
 
   const copy = TAB_COPY[tab]
@@ -377,7 +454,9 @@ export function ClassificationManager({ tab, creating, onCreatingChange }: Class
         <InlineEditor
           allowsPersonTypes={tab === "class"}
           onCancel={() => onCreatingChange(false)}
-          onSubmit={(values) => createClassification.mutateAsync({ kind: tab, input: values }).then(() => {})}
+          onSubmit={(values) =>
+            createClassification.mutateAsync({ kind: tab, input: values }).then(() => {})
+          }
         />
       ) : null}
       {nodes.length === 0 ? (

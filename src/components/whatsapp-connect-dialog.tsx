@@ -40,7 +40,11 @@ interface WhatsappConnectDialogProps {
 }
 
 /** Figma: Modal/Conectar WhatsApp — estados "Aguardando leitura" (T03) e "Código expirado" (T04). */
-export function WhatsappConnectDialog({ open, onOpenChange, onConnected }: WhatsappConnectDialogProps) {
+export function WhatsappConnectDialog({
+  open,
+  onOpenChange,
+  onConnected,
+}: WhatsappConnectDialogProps) {
   const queryClient = useQueryClient()
   const { data } = useWhatsappStatus()
   const [secondsLeft, setSecondsLeft] = useState(CODE_TTL_SECONDS)

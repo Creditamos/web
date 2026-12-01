@@ -19,7 +19,10 @@ export function PageHeader({
 }: PageHeaderProps) {
   return (
     <div
-      className={cn("flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between", className)}
+      className={cn(
+        "flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between",
+        className,
+      )}
     >
       <div className="min-w-0">
         {breadcrumb ? <div>{breadcrumb}</div> : null}

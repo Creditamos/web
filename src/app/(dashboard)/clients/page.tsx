@@ -12,8 +12,8 @@ import { Pagination } from "@/components/pagination"
 import { SearchInput } from "@/components/search-input"
 import { StatusBadge } from "@/components/status-badge"
 import { TablePanel } from "@/components/table-panel"
-import { Tag } from "@/components/tag"
 import { TableSkeleton } from "@/components/table-skeleton"
+import { Tag } from "@/components/tag"
 import { type Client, useClients, useDeleteClient } from "@/features/clients"
 import { applyClientTable, useClientTableState } from "@/hooks/use-client-table.hook"
 import { formatDate } from "@/lib/format"
@@ -85,9 +85,7 @@ const columns: DataTableColumn<Client>[] = [
     key: "createdAt",
     header: "Criado em",
     sortValue: (client) => client.createdAt,
-    cell: (client) => (
-      <span className="text-text-secondary">{formatDate(client.createdAt)}</span>
-    ),
+    cell: (client) => <span className="text-text-secondary">{formatDate(client.createdAt)}</span>,
   },
 ]
 

@@ -28,10 +28,9 @@ export function SegmentedControl<Value extends string>({
   ...props
 }: SegmentedControlProps<Value>) {
   return (
-    <div
-      role="group"
+    <fieldset
       className={cn(
-        "inline-grid h-[38px] auto-cols-max grid-flow-col gap-0.5 rounded-[10px] bg-bg-subtle p-1",
+        "m-0 inline-grid h-[38px] min-w-0 border-0 auto-cols-max grid-flow-col gap-0.5 rounded-[10px] bg-bg-subtle p-1",
         disabled && "opacity-60",
         className,
       )}
@@ -58,6 +57,6 @@ export function SegmentedControl<Value extends string>({
           </button>
         )
       })}
-    </div>
+    </fieldset>
   )
 }

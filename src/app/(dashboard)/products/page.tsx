@@ -8,14 +8,14 @@ import { Button } from "@/components/button"
 import { columnSortValues, DataTable, type DataTableColumn } from "@/components/data-table"
 import { EmptyState } from "@/components/empty-state"
 import { ErrorNote } from "@/components/error-note"
+import { FilterSelect } from "@/components/filter-select"
 import { PageHeader } from "@/components/page-header"
 import { Pagination } from "@/components/pagination"
 import { SearchInput } from "@/components/search-input"
 import { SectionTabs } from "@/components/section-tabs"
 import { TablePanel } from "@/components/table-panel"
-import { Tag } from "@/components/tag"
-import { FilterSelect } from "@/components/filter-select"
 import { TableSkeleton } from "@/components/table-skeleton"
+import { Tag } from "@/components/tag"
 import { type CreditProduct, useDeleteProduct, useProducts } from "@/features/products"
 import { applyClientTable, useClientTableState } from "@/hooks/use-client-table.hook"
 import { formatDate } from "@/lib/format"
@@ -59,9 +59,7 @@ const columns: DataTableColumn<CreditProduct>[] = [
     key: "createdAt",
     header: "Criado em",
     sortValue: (product) => product.createdAt,
-    cell: (product) => (
-      <span className="text-text-secondary">{formatDate(product.createdAt)}</span>
-    ),
+    cell: (product) => <span className="text-text-secondary">{formatDate(product.createdAt)}</span>,
   },
 ]
 

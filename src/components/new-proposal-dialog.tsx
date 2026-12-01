@@ -43,7 +43,9 @@ function maskDocumentInput(value: string): string {
 }
 
 function maskPhoneInput(value: string): string {
-  const d = digits(value).replace(/^55(?=\d{10,11}$)/, "").slice(0, 11)
+  const d = digits(value)
+    .replace(/^55(?=\d{10,11}$)/, "")
+    .slice(0, 11)
   if (d.length <= 2) return d ? `(${d}` : ""
   if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`
   if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`
@@ -79,7 +81,9 @@ function Field({
     <div className="flex flex-col gap-1.5">
       <label htmlFor={htmlFor} className="text-sm font-medium text-text-primary">
         {label}
-        {optional ? <span className="ml-1 font-normal text-text-placeholder">(opcional)</span> : null}
+        {optional ? (
+          <span className="ml-1 font-normal text-text-placeholder">(opcional)</span>
+        ) : null}
       </label>
       {children}
       {hint ? <p className="text-xs text-text-secondary">{hint}</p> : null}
@@ -145,7 +149,10 @@ export function NewProposalDialog({ open, onOpenChange }: NewProposalDialogProps
   const { data: classifications } = useClientClassifications()
   const { data: allClients } = useClients()
   const companies = useMemo(
-    () => (needsExtras ? (allClients ?? []).filter((c) => c.personType === "CORPORATE" && c.isActive) : []),
+    () =>
+      needsExtras
+        ? (allClients ?? []).filter((c) => c.personType === "CORPORATE" && c.isActive)
+        : [],
     [needsExtras, allClients],
   )
   const classes = (classifications?.classes ?? []).filter((c) =>

@@ -37,7 +37,11 @@ export function WhatsappStatusBar({ onConnect, className }: WhatsappStatusBarPro
             <span className="size-1.5 rounded-full bg-status-approved-fg" />
             Conectado
           </span>
-          <Button variant="outline" onClick={onConnect} className="h-10 rounded-[8px] border-border-default bg-white px-[18px] font-semibold text-text-primary">
+          <Button
+            variant="outline"
+            onClick={onConnect}
+            className="h-10 rounded-[8px] border-border-default bg-white px-[18px] font-semibold text-text-primary"
+          >
             Ver QR Code
           </Button>
         </div>
@@ -62,7 +66,11 @@ export function WhatsappStatusBar({ onConnect, className }: WhatsappStatusBarPro
           <span className="size-1.5 rounded-full bg-status-awaiting-fg" />
           {status === "connecting" ? "Reconectando" : "Desconectado"}
         </span>
-        <Button variant="outline" onClick={onConnect} className="h-10 rounded-[8px] border-border-default bg-white px-[18px] font-semibold text-text-primary">
+        <Button
+          variant="outline"
+          onClick={onConnect}
+          className="h-10 rounded-[8px] border-border-default bg-white px-[18px] font-semibold text-text-primary"
+        >
           Conectar
         </Button>
       </div>

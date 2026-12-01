@@ -1,12 +1,7 @@
 "use client"
 
 import { cn } from "cn"
-import {
-  ArrowDownIcon,
-  ArrowUpIcon,
-  PencilIcon,
-  Trash2Icon,
-} from "lucide-react"
+import { ArrowDownIcon, ArrowUpIcon, PencilIcon, Trash2Icon } from "lucide-react"
 import { type ReactNode, useState } from "react"
 import { Button } from "@/components/button"
 import { ConfirmDialog } from "@/components/confirm-dialog"
@@ -96,7 +91,6 @@ export function DataTable<T>({
                         className={cn(
                           "inline-flex items-center gap-1 rounded-sm transition-colors hover:text-brand-secondary focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none",
                           column.align === "right" && "flex-row-reverse",
-                          
                         )}
                       >
                         {column.header}
@@ -136,7 +130,8 @@ export function DataTable<T>({
                   key={getRowId(row)}
                   className={cn(
                     "group/row",
-                    onRowClick && "cursor-pointer transition-colors duration-200 hover:bg-bg-subtle/60",
+                    onRowClick &&
+                      "cursor-pointer transition-colors duration-200 hover:bg-bg-subtle/60",
                   )}
                   onClick={onRowClick ? () => onRowClick(row) : undefined}
                 >

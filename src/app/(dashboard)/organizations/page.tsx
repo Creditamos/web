@@ -1,6 +1,6 @@
 "use client"
 
-import { BuildingIcon, SearchIcon, PlusIcon } from "lucide-react"
+import { BuildingIcon, PlusIcon, SearchIcon } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/button"
 import { columnSortValues, DataTable, type DataTableColumn } from "@/components/data-table"

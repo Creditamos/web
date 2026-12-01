@@ -11,9 +11,9 @@ import { StatCard } from "@/components/stat-card"
 import { StatusBadge } from "@/components/status-badge"
 import { TablePanel } from "@/components/table-panel"
 import { TableSkeleton } from "@/components/table-skeleton"
-import { WhatsappStatusBar } from "@/components/whatsapp-status-bar"
 import { Toast } from "@/components/toast"
 import { WhatsappConnectDialog } from "@/components/whatsapp-connect-dialog"
+import { WhatsappStatusBar } from "@/components/whatsapp-status-bar"
 import { useClients } from "@/features/clients"
 import {
   type CreditProposal,
@@ -106,7 +106,10 @@ export default function DashboardPage(): JSX.Element {
 
   const activeClients = clients?.filter((client) => client.isActive).length ?? 0
   const approved = proposals?.filter((proposal) => proposal.status === "APPROVED") ?? []
-  const approvedLimit = approved.reduce((sum, proposal) => sum + Number(proposal.requestedAmount), 0)
+  const approvedLimit = approved.reduce(
+    (sum, proposal) => sum + Number(proposal.requestedAmount),
+    0,
+  )
   const pending = proposals?.filter((proposal) => proposal.status === "PENDING").length ?? 0
 
   const tabStatus = RECENT_TABS.find((item) => item.value === tab)?.status
@@ -150,7 +153,9 @@ export default function DashboardPage(): JSX.Element {
 
       <TablePanel className="mt-10 pt-[29px]">
         <div className="flex items-center justify-between gap-4">
-          <h2 className="text-base leading-5 font-semibold text-text-primary">Propostas recentes</h2>
+          <h2 className="text-base leading-5 font-semibold text-text-primary">
+            Propostas recentes
+          </h2>
           <Link
             href="/proposals"
             className="inline-flex items-center gap-1 text-sm font-medium text-brand-primary hover:underline"
