@@ -80,6 +80,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ produc
   return (
     <div className="space-y-6">
       <PageHeader
+        copyId={product.id}
         breadcrumb={<BackLink href="/products" label="Produtos" />}
         title={product.name}
         description={`${product.code} · ${product.supplier ?? "Sem fornecedor"}`}

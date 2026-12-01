@@ -74,6 +74,7 @@ export default function RoleDetailPage({ params }: { params: Promise<{ roleId: s
   return (
     <div className="space-y-6">
       <PageHeader
+        copyId={role.id}
         breadcrumb={<BackLink href="/roles" label="Perfis & Acessos" />}
         title={<span className="font-mono">{role.name}</span>}
         description={`${role.userCount} usuário${role.userCount === 1 ? "" : "s"} · Criada em ${formatDate(role.createdAt)}`}

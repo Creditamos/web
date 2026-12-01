@@ -155,6 +155,7 @@ export default function ClientDetailPage({ params }: { params: Promise<{ clientI
   return (
     <div className="space-y-6">
       <PageHeader
+        copyId={client.id}
         breadcrumb={<BackLink href="/clients" label="Clientes" />}
         title={client.name}
         description={`${client.code} · ${maskDocument(client.documentNumber)}`}

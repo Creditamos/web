@@ -80,6 +80,7 @@ export default function SupplierDetailPage({
   return (
     <div className="space-y-6">
       <PageHeader
+        copyId={supplier.id}
         breadcrumb={<BackLink href="/suppliers" label="Fornecedores" />}
         title={supplier.name}
         description={`${supplier.code} · Criado em ${formatDate(supplier.createdAt)}`}

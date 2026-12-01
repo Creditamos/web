@@ -88,6 +88,7 @@ export default function OperatorDetailPage({
   return (
     <div className="space-y-6">
       <PageHeader
+        copyId={operator.id}
         breadcrumb={<BackLink href="/operators" label="Operadores" />}
         title={operator.fullName}
         description={`${operator.code} · Criado em ${formatDate(operator.createdAt)}`}

@@ -68,6 +68,7 @@ export default function UserDetailPage({ params }: { params: Promise<{ userId: s
   return (
     <div className="space-y-6">
       <PageHeader
+        copyId={user.id}
         breadcrumb={<BackLink href="/users" label="Usuários" />}
         title={user.name}
         description={`${user.email}${isSelf ? " · esta é a sua conta" : ""}`}

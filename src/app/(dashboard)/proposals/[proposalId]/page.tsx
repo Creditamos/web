@@ -101,6 +101,7 @@ export default function ProposalDetailPage({
   return (
     <div className="space-y-6">
       <PageHeader
+        copyId={proposal.id}
         breadcrumb={<BackLink href="/proposals" label="Propostas" />}
         title={
           proposal.externalKey ?? <span className="font-mono">{shortId(proposal.id, 12)}</span>
