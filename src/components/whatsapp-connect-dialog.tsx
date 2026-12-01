@@ -1,6 +1,5 @@
 "use client"
 
-import { useQueryClient } from "@tanstack/react-query"
 import { cn } from "cn"
 import { RefreshCwIcon } from "lucide-react"
 import { QRCodeSVG } from "qrcode.react"
@@ -8,10 +7,8 @@ import { useCallback, useEffect, useRef, useState } from "react"
 
 import { Button } from "@/components/button"
 import { Dialog } from "@/components/Dialog"
-import { useWhatsappStatus } from "@/features/whatsapp"
+import { useRegenerateQrcode, useWhatsappStatus } from "@/features/whatsapp"
 
-/** Tempo de validade mostrado ao usuário (Figma: "O código expira em 0:45"). */
-const CODE_TTL_SECONDS = 45
 const MAX_QRCODE_LENGTH = 1024
 
 const STEPS = [
@@ -45,31 +42,33 @@ export function WhatsappConnectDialog({
   onOpenChange,
   onConnected,
 }: WhatsappConnectDialogProps) {
-  const queryClient = useQueryClient()
   const { data } = useWhatsappStatus()
-  const [secondsLeft, setSecondsLeft] = useState(CODE_TTL_SECONDS)
+  const regenerateMutation = useRegenerateQrcode()
+  const [now, setNow] = useState(() => Date.now())
   const wasOpenRef = useRef(false)
+  // Guarda o último QR para mostrá-lo esmaecido quando vencer (a API devolve `null`).
+  const lastQrcodeRef = useRef<string | null>(null)
 
   const status = data?.connectionStatus
-  const qrcode = isValidQrcode(data?.qrcode) ? data.qrcode : null
-  const expired = secondsLeft <= 0
+  const liveQrcode = isValidQrcode(data?.qrcode) ? data.qrcode : null
+  if (liveQrcode) lastQrcodeRef.current = liveQrcode
+  const expiresAt = data?.qrcodeExpiresAt ? new Date(data.qrcodeExpiresAt).getTime() : null
+  // A validade vem da API (P20): o painel só conta o tempo até `qrcodeExpiresAt`.
+  const secondsLeft = expiresAt === null ? null : Math.max(0, Math.ceil((expiresAt - now) / 1000))
+  const expired = Boolean(data?.qrcodeExpired) || secondsLeft === 0
+  const qrcode = liveQrcode ?? (expired ? lastQrcodeRef.current : null)
 
   const regenerate = useCallback(() => {
-    setSecondsLeft(CODE_TTL_SECONDS)
-    void queryClient.invalidateQueries({ queryKey: ["whatsapp", "status"] })
-  }, [queryClient])
+    regenerateMutation.mutate()
+  }, [regenerateMutation])
 
-  // Reinicia a contagem sempre que o modal abre.
+  // Relógio da contagem regressiva enquanto o modal está aberto e aguardando leitura.
   useEffect(() => {
-    if (open) setSecondsLeft(CODE_TTL_SECONDS)
-  }, [open])
-
-  // Contagem regressiva enquanto aguarda a leitura.
-  useEffect(() => {
-    if (!open || status === "open" || expired) return
-    const timer = window.setInterval(() => setSecondsLeft((value) => value - 1), 1000)
+    if (!open || status === "open") return
+    setNow(Date.now())
+    const timer = window.setInterval(() => setNow(Date.now()), 1000)
     return () => window.clearInterval(timer)
-  }, [open, status, expired])
+  }, [open, status])
 
   // Conectou com o modal aberto: fecha e avisa a página (toast).
   useEffect(() => {
@@ -118,6 +117,7 @@ export function WhatsappConnectDialog({
                 <Button
                   variant="outline"
                   onClick={regenerate}
+                  disabled={regenerateMutation.isPending}
                   className="rounded-[8px] border-border-default bg-white font-semibold text-text-primary"
                 >
                   Gerar novo código
@@ -150,10 +150,14 @@ export function WhatsappConnectDialog({
             <>
               <StatusDot tone="awaiting">Aguardando leitura…</StatusDot>
               <span className="text-text-secondary">
-                O código expira em {formatCountdown(secondsLeft)} ·{" "}
+                {secondsLeft === null
+                  ? "Gerando código"
+                  : `O código expira em ${formatCountdown(secondsLeft)}`}{" "}
+                ·{" "}
                 <button
                   type="button"
                   onClick={regenerate}
+                  disabled={regenerateMutation.isPending}
                   className="font-semibold text-brand-secondary underline underline-offset-2"
                 >
                   Gerar novo código
