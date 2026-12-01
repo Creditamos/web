@@ -14,7 +14,6 @@ import {
   useClientByDocument,
   useClientClassifications,
   useClients,
-  useCreateClient,
   useUpdateClient,
 } from "@/features/clients"
 import { useOperators } from "@/features/operators"
@@ -107,7 +106,6 @@ interface NewProposalDialogProps {
 export function NewProposalDialog({ open, onOpenChange }: NewProposalDialogProps) {
   const router = useRouter()
   const createProposal = useCreateProposal()
-  const createClient = useCreateClient()
   const updateClient = useUpdateClient()
   const { data: products } = useProducts()
   const { data: operators } = useOperators(true)
@@ -202,7 +200,7 @@ export function NewProposalDialog({ open, onOpenChange }: NewProposalDialogProps
     lookupState === "found" ||
     (lookupState === "not-found" && name.trim().length > 2 && digits(phone).length >= 10)
   const canSubmit = clientReady && !!productId && amountValue > 0 && acceptedTerm
-  const submitting = createProposal.isPending || createClient.isPending || updateClient.isPending
+  const submitting = createProposal.isPending || updateClient.isPending
 
   const handleSubmit = async (event: React.SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -211,33 +209,30 @@ export function NewProposalDialog({ open, onOpenChange }: NewProposalDialogProps
     const phoneDigits = digits(phone)
 
     try {
-      let documentNumber = client?.documentNumber ?? docDigits
-
-      if (lookupState === "not-found") {
-        // T09: cadastra o cliente antes da proposta (a API não faz os dois juntos — ver P24).
-        const created = await createClient.mutateAsync({
-          person_type: personType,
-          document_number: docDigits,
-          name: name.trim(),
-          phone: phoneDigits,
-          headquarters_id: headquartersId || undefined,
-          class_id: classId || undefined,
-          subclass_id: subclassId || undefined,
-        })
-        documentNumber = created.documentNumber
-      } else if (client && phoneDigits !== digits(client.phone ?? "")) {
+      if (client && phoneDigits !== digits(client.phone ?? "")) {
         // T08: o WhatsApp mudou — atualiza o cadastro.
         await updateClient.mutateAsync({ id: client.id, input: { phone: phoneDigits } })
       }
 
       const proposal = await createProposal.mutateAsync({
-        client_document: documentNumber,
+        client_document: client?.documentNumber ?? docDigits,
         product_id: productId,
         operator_id: operatorId || undefined,
         requested_amount: amountValue,
         accepted_term: acceptedTerm,
         responsible_name: name.trim() || undefined,
         responsible_phone: phoneDigits || undefined,
+        // T09: cliente novo vai junto, e a API cria os dois na mesma transação (P24).
+        new_client:
+          lookupState === "not-found"
+            ? {
+                name: name.trim(),
+                phone: phoneDigits,
+                headquarters_id: headquartersId || undefined,
+                class_id: classId || undefined,
+                subclass_id: subclassId || undefined,
+              }
+            : undefined,
       })
       // Não chama onOpenChange(false): a navegação desmonta o modal (evita voltar para /proposals).
       router.push(`/proposals/${proposal.id}`)

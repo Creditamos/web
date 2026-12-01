@@ -6,4 +6,12 @@ export type CreateProposalInput = {
   accepted_term: boolean
   responsible_name?: string
   responsible_phone?: string
+  /** Cadastra o cliente junto com a proposta (mesma transação na API). */
+  new_client?: {
+    name: string
+    phone: string
+    headquarters_id?: string
+    class_id?: string
+    subclass_id?: string
+  }
 }
