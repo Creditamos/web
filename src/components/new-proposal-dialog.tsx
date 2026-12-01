@@ -338,14 +338,14 @@ export function NewProposalDialog({ open, onOpenChange }: NewProposalDialogProps
                   <div className="grid grid-cols-1 gap-3 rounded-[10px] bg-bg-subtle p-3.5 sm:grid-cols-2">
                     {personType === "INDIVIDUAL" ? (
                       <div className="sm:col-span-2">
-                        <Field label="Empresa" htmlFor="np-company">
+                        <Field label="Empresa" optional htmlFor="np-company">
                           <NativeSelect
                             id="np-company"
                             value={headquartersId}
                             onChange={(event) => setHeadquartersId(event.target.value)}
                             className={inputClass}
                           >
-                            <option value="">Selecione a empresa do cliente</option>
+                            <option value="">Sem empresa vinculada</option>
                             {companies.map((company) => (
                               <option key={company.id} value={company.id}>
                                 {company.name}
