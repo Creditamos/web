@@ -1,7 +1,7 @@
 "use client"
 
 import { cn } from "cn"
-import { PanelLeftIcon } from "lucide-react"
+import { MenuIcon } from "lucide-react"
 import type * as React from "react"
 
 import { Button } from "@/components/button"
@@ -23,8 +23,8 @@ function SidebarTrigger({ className, onClick, ...props }: React.ComponentProps<t
       }}
       {...props}
     >
-      <PanelLeftIcon />
-      <span className="sr-only">Toggle Sidebar</span>
+      <MenuIcon />
+      <span className="sr-only">Abrir menu</span>
     </Button>
   )
 }

@@ -11,7 +11,7 @@ export default function DashboardLayout({ children }: LayoutProps<"/">) {
       <QueryProvider>
         <Sidebar>
           <TopBar />
-          <div className="flex w-full flex-1 flex-col pt-6 pr-[52px] pb-10 pl-[51px] animate-in fade-in slide-in-from-bottom-4 duration-700 ease-out fill-mode-both">
+          <div className="flex w-full flex-1 flex-col px-4 pt-6 pb-10 sm:px-6 lg:px-8 xl:pr-[52px] xl:pl-[51px] animate-in fade-in slide-in-from-bottom-4 duration-700 ease-out fill-mode-both">
             {/* As listas guardam busca e filtros na URL (useSearchParams exige Suspense). */}
             <Suspense fallback={<Loading />}>{children}</Suspense>
           </div>

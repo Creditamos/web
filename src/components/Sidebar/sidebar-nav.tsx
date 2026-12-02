@@ -38,6 +38,7 @@ const groups: NavLink[][] = [
 
 export function SidebarNav() {
   const pathname = usePathname()
+  const { isMobile, setOpenMobile } = SidebarPrimitive.useSidebar()
 
   return (
     <nav className="flex flex-col">
@@ -58,6 +59,8 @@ export function SidebarNav() {
                   <Link
                     href={href}
                     aria-current={isActive ? "page" : undefined}
+                    // Na gaveta (tablet e celular), escolher uma tela fecha o menu.
+                    onClick={isMobile ? () => setOpenMobile(false) : undefined}
                     className={cn(
                       "ml-[25px] flex h-12 items-center rounded-[24px] pl-[53px] text-sm font-semibold tracking-[0.3px] text-white transition-colors",
                       isActive ? "bg-brand-primary" : "hover:bg-white/10",

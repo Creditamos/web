@@ -105,7 +105,7 @@ function UserMenu() {
           event.target.value = ""
         }}
       />
-      <div className="leading-tight">
+      <div className="hidden leading-tight sm:block">
         <p className="text-sm font-bold text-text-strong">{name}</p>
         <p className="mt-1 text-xs font-semibold text-text-muted">{roleNames.join(", ")}</p>
       </div>
@@ -114,7 +114,7 @@ function UserMenu() {
         aria-label="Abrir menu do usuário"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
-        className="ml-[27px] flex size-[18px] items-center justify-center rounded-full border border-[#5c5c5c]/60 text-[#565656]"
+        className="relative -ml-2 flex size-[18px] items-center justify-center rounded-full border border-[#5c5c5c]/60 text-[#565656] after:absolute after:-inset-3 sm:ml-[27px]"
       >
         <ChevronDownIcon className="size-3" />
       </button>
@@ -175,12 +175,12 @@ export function TopBar({ className }: TopBarProps) {
   return (
     <header
       className={cn(
-        "sticky top-0 z-20 flex h-[70px] shrink-0 items-center gap-4 bg-white pr-[52px] pl-[51px]",
+        "sticky top-0 z-20 flex h-[70px] shrink-0 items-center gap-3 bg-white px-4 sm:px-6 lg:px-8 xl:pr-[52px] xl:pl-[51px]",
         className,
       )}
     >
-      <SidebarTrigger className="md:hidden" />
-      <div className="ml-auto flex items-center gap-6">
+      <SidebarTrigger className="-ml-1.5 lg:hidden" />
+      <div className="ml-auto flex items-center gap-4 sm:gap-6">
         <WhatsappIndicator />
         <UserMenu />
       </div>
