@@ -32,7 +32,10 @@ export function FilterSelect({
   allLabel = "Todos",
   className,
 }: FilterSelectProps) {
-  const current = options.find((option) => option.value === value)?.label ?? allLabel
+  // Um valor fora da lista (link antigo, opção removida) aparece como está, nunca como "Todos".
+  const current = value
+    ? (options.find((option) => option.value === value)?.label ?? value)
+    : allLabel
 
   return (
     <div

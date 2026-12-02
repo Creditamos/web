@@ -129,20 +129,21 @@ export default function OperatorsPage() {
 
       <TablePanel
         toolbar={
-          <div className="flex flex-wrap items-center gap-3">
-            <SegmentedControl
-              options={ACTIVE_OPTIONS}
-              value={activeFilter}
-              onValueChange={setSituacao}
-              aria-label="Filtrar por status"
-            />
+          // Busca primeiro e filtro ao lado, como nas outras listas (P14).
+          <>
             <SearchInput
               value={state.search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Buscar por nome, banco ou telefone"
               containerClassName="max-w-[380px]"
             />
-          </div>
+            <SegmentedControl
+              options={ACTIVE_OPTIONS}
+              value={activeFilter}
+              onValueChange={setSituacao}
+              aria-label="Filtrar por status"
+            />
+          </>
         }
         footer={
           <Pagination

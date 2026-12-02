@@ -39,7 +39,9 @@ const columns: DataTableColumn<Client>[] = [
     className: "h-[62px]",
     cell: (client) => (
       <div className="flex flex-col items-start gap-1">
-        <span className="font-medium text-text-primary">{client.name}</span>
+        <span className="max-w-[280px] font-medium whitespace-normal text-text-primary">
+          {client.name}
+        </span>
         {isIncomplete(client) ? <Tag tone="alert">Cadastro incompleto</Tag> : null}
       </div>
     ),

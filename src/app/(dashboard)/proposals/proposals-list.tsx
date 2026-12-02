@@ -20,6 +20,7 @@ import {
   type CreditProposal,
   PROPOSAL_STATUS_LABELS,
   PROPOSAL_STATUS_TONES,
+  PROPOSAL_STATUSES,
   type ProposalStatusEnum,
   proposalCode,
   proposalOperatorName,
@@ -32,10 +33,12 @@ import { useUrlTableState } from "@/hooks/use-url-table-state.hook"
 import { formatCurrency, formatDateTime } from "@/lib/format"
 import { Can } from "@/lib/scopes"
 
-// Figma T06: Status — Aguardando aceite, Em análise, Pendente, Aprovada, Recusada.
-const STATUS_OPTIONS: Array<{ value: ProposalStatusEnum; label: string }> = (
-  ["AWAITING_ACCEPTANCE", "REVIEW", "PENDING", "APPROVED", "REJECTED"] as const
-).map((value) => ({ value, label: PROPOSAL_STATUS_LABELS[value] }))
+// Figma T06 lista 5 status; o filtro traz os 9, na ordem do fluxo (P14). Com só os 5, uma
+// proposta "Enviada ao banco" ou "Cancelada" não tinha como ser filtrada, e um link com
+// ?status=CANCELLED mostrava "Status: Todos" com a lista filtrada.
+const STATUS_OPTIONS: Array<{ value: ProposalStatusEnum; label: string }> = PROPOSAL_STATUSES.map(
+  (value) => ({ value, label: PROPOSAL_STATUS_LABELS[value] }),
+)
 
 // Figma T06: Proposta · Cliente · Produto · Valor · Criada em · Status (sem coluna de ações).
 const columns: DataTableColumn<CreditProposal>[] = [
