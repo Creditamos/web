@@ -2,18 +2,19 @@
 
 import { isAxiosError } from "axios"
 import { useRouter } from "next/navigation"
-import { type ReactNode, useEffect, useMemo, useState } from "react"
+import { type ReactNode, useEffect, useState } from "react"
 
 import { Alert } from "@/components/alert"
 import { Button } from "@/components/button"
+import { CompanyPicker } from "@/components/company-picker"
 import { Dialog } from "@/components/Dialog"
 import { ErrorNote } from "@/components/error-note"
 import { Input } from "@/components/input"
 import { NativeSelect } from "@/components/select-native"
 import {
+  type CompanyOption,
   useClientByDocument,
   useClientClassifications,
-  useClients,
   useUpdateClient,
 } from "@/features/clients"
 import { useOperators } from "@/features/operators"
@@ -117,7 +118,7 @@ export function NewProposalDialog({ open, onOpenChange }: NewProposalDialogProps
   const [name, setName] = useState("")
   const [phone, setPhone] = useState("")
   const [expanded, setExpanded] = useState(false)
-  const [headquartersId, setHeadquartersId] = useState("")
+  const [company, setCompany] = useState<CompanyOption | null>(null)
   const [classId, setClassId] = useState("")
   const [subclassId, setSubclassId] = useState("")
 
@@ -142,17 +143,8 @@ export function NewProposalDialog({ open, onOpenChange }: NewProposalDialogProps
         : "idle"
   const client = lookupState === "found" ? lookup.data : undefined
 
-  // Carregados só quando o cliente não existe e os dados extras são abertos.
-  const needsExtras = lookupState === "not-found" && expanded
+  // Empresas: buscadas no servidor só quando o seletor aparece (CompanyPicker, P32).
   const { data: classifications } = useClientClassifications()
-  const { data: allClients } = useClients()
-  const companies = useMemo(
-    () =>
-      needsExtras
-        ? (allClients ?? []).filter((c) => c.personType === "CORPORATE" && c.isActive)
-        : [],
-    [needsExtras, allClients],
-  )
   const classes = (classifications?.classes ?? []).filter((c) =>
     c.allowedPersonTypes.includes(personType),
   )
@@ -174,7 +166,7 @@ export function NewProposalDialog({ open, onOpenChange }: NewProposalDialogProps
     setName("")
     setPhone("")
     setExpanded(false)
-    setHeadquartersId("")
+    setCompany(null)
     setClassId("")
     setSubclassId("")
     setProductId("")
@@ -228,7 +220,7 @@ export function NewProposalDialog({ open, onOpenChange }: NewProposalDialogProps
             ? {
                 name: name.trim(),
                 phone: phoneDigits,
-                headquarters_id: headquartersId || undefined,
+                headquarters_id: personType === "INDIVIDUAL" ? company?.id : undefined,
                 class_id: classId || undefined,
                 subclass_id: subclassId || undefined,
               }
@@ -339,19 +331,12 @@ export function NewProposalDialog({ open, onOpenChange }: NewProposalDialogProps
                     {personType === "INDIVIDUAL" ? (
                       <div className="sm:col-span-2">
                         <Field label="Empresa" optional htmlFor="np-company">
-                          <NativeSelect
+                          <CompanyPicker
                             id="np-company"
-                            value={headquartersId}
-                            onChange={(event) => setHeadquartersId(event.target.value)}
-                            className={inputClass}
-                          >
-                            <option value="">Sem empresa vinculada</option>
-                            {companies.map((company) => (
-                              <option key={company.id} value={company.id}>
-                                {company.name}
-                              </option>
-                            ))}
-                          </NativeSelect>
+                            value={company}
+                            onChange={setCompany}
+                            inputClassName={inputClass}
+                          />
                         </Field>
                       </div>
                     ) : null}
