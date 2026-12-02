@@ -1,6 +1,6 @@
 "use client"
 
-import { FileIcon, Trash2Icon } from "lucide-react"
+import { CircleAlertIcon, FileIcon, Trash2Icon } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { use, useState } from "react"
 import { BackLink } from "@/components/back-link"
@@ -16,7 +16,15 @@ import { Loading } from "@/components/loading"
 import { PageHeader } from "@/components/page-header"
 import { PageTabs } from "@/components/page-tabs"
 import { StatusBadge } from "@/components/status-badge"
-import { type Client, useClient, useSaveClientDocuments, useUpdateClient } from "@/features/clients"
+import { Tag } from "@/components/tag"
+import {
+  CLIENT_PENDING_LABELS,
+  CLIENT_PENDING_TAB,
+  type Client,
+  useClient,
+  useSaveClientDocuments,
+  useUpdateClient,
+} from "@/features/clients"
 import {
   type CreditProposal,
   PROPOSAL_STATUS_LABELS,
@@ -45,6 +53,7 @@ function toFormValues(client: Client): ClientFormInitialValues {
     document_number: client.documentNumber,
     name: client.name,
     phone: client.phone,
+    email: client.email,
     class_id: client.class?.id,
     subclass_id: client.subclass?.id,
     group_id: client.group?.id,
@@ -144,6 +153,8 @@ export default function ClientDetailPage({ params }: { params: Promise<{ clientI
     { id: "organization" as ClientTab, label: "Organização" },
     ...(hasNetwork ? [{ id: "network" as ClientTab, label: "Rede / Parceiros" }] : []),
     { id: "proposals" as ClientTab, label: "Propostas" },
+    // P22: a aba existia mas não era listada, então não havia como enviar os documentos.
+    { id: "documents" as ClientTab, label: "Documentos" },
   ]
 
   return (
@@ -154,9 +165,12 @@ export default function ClientDetailPage({ params }: { params: Promise<{ clientI
         title={client.name}
         description={`${client.code} · ${maskDocument(client.documentNumber)}`}
         actions={
-          <StatusBadge tone={client.isActive ? "success" : "muted"}>
-            {client.isActive ? "Ativo" : "Inativo"}
-          </StatusBadge>
+          <div className="flex flex-wrap items-center gap-2">
+            {client.isComplete ? null : <Tag tone="alert">Cadastro incompleto</Tag>}
+            <StatusBadge tone={client.isActive ? "success" : "muted"}>
+              {client.isActive ? "Ativo" : "Inativo"}
+            </StatusBadge>
+          </div>
         }
       />
 
@@ -170,6 +184,8 @@ export default function ClientDetailPage({ params }: { params: Promise<{ clientI
 
       {activeTab === "overview" && (
         <div className="grid gap-6 lg:grid-cols-3">
+          {client.isComplete ? null : <PendingItemsCard client={client} onGoTo={setActiveTab} />}
+
           <Card className="lg:col-span-2">
             <Card.Header>
               <Card.Title>Identificação</Card.Title>
@@ -181,6 +197,7 @@ export default function ClientDetailPage({ params }: { params: Promise<{ clientI
                   { label: "Nome", value: client.name },
                   { label: "Documento", value: maskDocument(client.documentNumber) },
                   { label: "Telefone", value: formatPhoneIntl(client.phone) },
+                  { label: "E-mail", value: client.email ?? "—" },
                   { label: "Criado em", value: formatDate(client.createdAt) },
                 ]}
               />
@@ -410,6 +427,90 @@ export default function ClientDetailPage({ params }: { params: Promise<{ clientI
           </Card.Content>
         </Card>
       )}
+    </div>
+  )
+}
+
+/** P22: lista o que falta no cadastro e leva direto à aba onde cada item se resolve. */
+function PendingItemsCard({
+  client,
+  onGoTo,
+}: {
+  client: Client
+  onGoTo: (tab: ClientTab) => void
+}) {
+  const missingData = client.pendingItems.filter(
+    (item) => CLIENT_PENDING_TAB[item] === "organization",
+  )
+  const missingDocs = client.pendingItems.filter((item) => CLIENT_PENDING_TAB[item] === "documents")
+
+  return (
+    <Card className="border-status-awaiting-fg/30 bg-status-awaiting-bg/40 lg:col-span-3">
+      <Card.Header>
+        <div className="flex items-start gap-3">
+          <CircleAlertIcon className="mt-0.5 size-5 shrink-0 text-status-awaiting-fg" />
+          <div>
+            <Card.Title>Cadastro incompleto</Card.Title>
+            <Card.Description>
+              {client.pendingItems.length === 1
+                ? "Falta 1 item para completar o cadastro."
+                : `Faltam ${client.pendingItems.length} itens para completar o cadastro.`}
+            </Card.Description>
+          </div>
+        </div>
+      </Card.Header>
+      <Card.Content className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:gap-x-8">
+        {missingData.length > 0 ? (
+          <PendingGroup
+            title="Dados cadastrais"
+            items={missingData.map((item) => CLIENT_PENDING_LABELS[item])}
+            actionLabel="Completar dados"
+            scope="clients:update"
+            onAction={() => onGoTo("organization")}
+          />
+        ) : null}
+        {missingDocs.length > 0 ? (
+          <PendingGroup
+            title="Documentos"
+            items={missingDocs.map((item) => CLIENT_PENDING_LABELS[item])}
+            actionLabel="Enviar documentos"
+            scope="clients:update"
+            onAction={() => onGoTo("documents")}
+          />
+        ) : null}
+      </Card.Content>
+    </Card>
+  )
+}
+
+function PendingGroup({
+  title,
+  items,
+  actionLabel,
+  scope,
+  onAction,
+}: {
+  title: string
+  items: string[]
+  actionLabel: string
+  scope: "clients:update"
+  onAction: () => void
+}) {
+  return (
+    <div className="flex min-w-0 flex-col gap-2">
+      <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{title}</p>
+      <ul className="flex flex-wrap gap-1.5">
+        {items.map((label) => (
+          <li key={label}>
+            <Tag tone="alert">{label}</Tag>
+          </li>
+        ))}
+      </ul>
+      <Can scope={scope}>
+        <Button variant="outline" size="sm" className="self-start" onClick={onAction}>
+          {actionLabel}
+        </Button>
+      </Can>
     </div>
   )
 }

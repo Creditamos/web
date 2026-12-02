@@ -21,6 +21,7 @@ export interface ClientFormInitialValues {
   document_number?: string
   name?: string
   phone?: string | null
+  email?: string | null
   class_id?: string | null
   subclass_id?: string | null
   group_id?: string | null
@@ -51,6 +52,7 @@ export interface ClientFormValues {
   document_number: string
   name: string
   phone: string
+  email: string
   class_id: string
   subclass_id: string
   group_id: string
@@ -69,6 +71,7 @@ export interface ClientSubmitValues {
   document_number: string
   name: string
   phone?: string
+  email?: string
   class_id?: string
   subclass_id?: string
   group_id?: string
@@ -87,6 +90,7 @@ const emptyValues: ClientFormValues = {
   document_number: "",
   name: "",
   phone: "",
+  email: "",
   class_id: "",
   subclass_id: "",
   group_id: "",
@@ -131,6 +135,7 @@ export function ClientForm({
     document_number: initialValues?.document_number ?? "",
     name: initialValues?.name ?? "",
     phone: initialValues?.phone ?? "",
+    email: initialValues?.email ?? "",
     class_id: initialValues?.class_id ?? "",
     subclass_id: initialValues?.subclass_id ?? "",
     group_id: initialValues?.group_id ?? "",
@@ -184,6 +189,7 @@ export function ClientForm({
       document_number: values.document_number,
       name: values.name,
       phone: nonEmpty(values.phone),
+      email: nonEmpty(values.email),
       class_id: nonEmpty(values.class_id),
       subclass_id: nonEmpty(values.subclass_id),
       group_id: nonEmpty(values.group_id),
@@ -244,6 +250,16 @@ export function ClientForm({
               value={values.phone}
               onChange={(e) => setField("phone", e.target.value)}
               placeholder="(00) 00000-0000"
+            />
+          </FormField>
+
+          <FormField htmlFor="client-email" label="E-mail" optional>
+            <Input
+              id="client-email"
+              type="email"
+              value={values.email}
+              onChange={(e) => setField("email", e.target.value)}
+              placeholder="nome@empresa.com.br"
             />
           </FormField>
         </div>

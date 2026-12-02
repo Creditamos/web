@@ -7,6 +7,7 @@ import { Button } from "@/components/button"
 import { columnSortValues, DataTable, type DataTableColumn } from "@/components/data-table"
 import { EmptyState } from "@/components/empty-state"
 import { ErrorNote } from "@/components/error-note"
+import { FilterSelect } from "@/components/filter-select"
 import { PageHeader } from "@/components/page-header"
 import { Pagination } from "@/components/pagination"
 import { SearchInput } from "@/components/search-input"
@@ -14,16 +15,22 @@ import { StatusBadge } from "@/components/status-badge"
 import { TablePanel } from "@/components/table-panel"
 import { TableSkeleton } from "@/components/table-skeleton"
 import { Tag } from "@/components/tag"
-import { type Client, useClients, useDeleteClient } from "@/features/clients"
+import { CLIENT_PENDING_LABELS, type Client, useClients, useDeleteClient } from "@/features/clients"
 import { applyClientTable } from "@/hooks/use-client-table.hook"
+import { useUrlFilter } from "@/hooks/use-url-filter.hook"
 import { useUrlTableState } from "@/hooks/use-url-table-state.hook"
 import { formatDate } from "@/lib/format"
 import { Can } from "@/lib/scopes"
 
-/** Regra provisória de "Cadastro incompleto" (ver P22). */
-function isIncomplete(client: Client): boolean {
-  return !client.phone || !client.bankCode || !client.account || !client.frontDocumentUrl
+/** P22: qualquer pendência deixa o cadastro incompleto. A regra fica na API (`pendingItems`). */
+function pendingSummary(client: Client): string {
+  return `Falta: ${client.pendingItems.map((item) => CLIENT_PENDING_LABELS[item]).join(", ")}`
 }
+
+const COMPLETENESS_OPTIONS = [
+  { value: "incompleto", label: "Incompleto" },
+  { value: "completo", label: "Completo" },
+]
 
 function clientTypeLabel(client: Client): string {
   if (client.personType === "CORPORATE") return client.headquarters ? "Filial" : "Matriz"
@@ -42,7 +49,11 @@ const columns: DataTableColumn<Client>[] = [
         <span className="max-w-[280px] font-medium whitespace-normal text-text-primary">
           {client.name}
         </span>
-        {isIncomplete(client) ? <Tag tone="alert">Cadastro incompleto</Tag> : null}
+        {client.isComplete ? null : (
+          <Tag tone="alert" title={pendingSummary(client)}>
+            Cadastro incompleto
+          </Tag>
+        )}
       </div>
     ),
   },
@@ -97,8 +108,16 @@ export default function ClientsPage() {
   const { data: clients, isLoading, error } = useClients()
   const deleteClient = useDeleteClient()
   const { state, setSearch, toggleSort, setPage } = useUrlTableState({ sortKey: "name" })
+  const [completeness, setCompleteness] = useUrlFilter("cadastro")
 
-  const items = clients ?? []
+  const items = (clients ?? []).filter((client) =>
+    completeness === "completo"
+      ? client.isComplete
+      : completeness === "incompleto"
+        ? !client.isComplete
+        : true,
+  )
+  const hasClients = (clients ?? []).length > 0
   const { rows, totalItems, totalPages, page, pageSize } = applyClientTable({
     items,
     state,
@@ -125,12 +144,20 @@ export default function ClientsPage() {
 
       <TablePanel
         toolbar={
-          <SearchInput
-            value={state.search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Buscar por nome, código ou documento"
-            containerClassName="max-w-[420px]"
-          />
+          <>
+            <SearchInput
+              value={state.search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Buscar por nome, código ou documento"
+              containerClassName="max-w-[420px]"
+            />
+            <FilterSelect
+              label="Cadastro"
+              value={completeness}
+              options={COMPLETENESS_OPTIONS}
+              onValueChange={setCompleteness}
+            />
+          </>
         }
         footer={
           <Pagination
@@ -146,7 +173,7 @@ export default function ClientsPage() {
           <TableSkeleton />
         ) : error ? (
           <ErrorNote>Não foi possível carregar os clientes. {error.message}</ErrorNote>
-        ) : items.length === 0 ? (
+        ) : !hasClients ? (
           <EmptyState
             icon={<UsersIcon className="size-5" />}
             title="Nenhum cliente cadastrado"
@@ -166,7 +193,11 @@ export default function ClientsPage() {
           <EmptyState
             icon={<SearchIcon className="size-5" />}
             title="Nenhum resultado encontrado"
-            description={`Não encontramos clientes para “${state.search}”.`}
+            description={
+              state.search
+                ? `Não encontramos clientes para “${state.search}”.`
+                : "Nenhum cliente corresponde ao filtro de cadastro escolhido."
+            }
           />
         ) : (
           <DataTable

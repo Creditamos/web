@@ -3,6 +3,7 @@
 import { cn } from "cn"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { useEffect, useRef } from "react"
 
 export interface PageTabItem {
   label: string
@@ -33,9 +34,24 @@ export function PageTabs({
   "aria-label": ariaLabel,
 }: PageTabsProps) {
   const pathname = usePathname()
+  const listRef = useRef<HTMLDivElement>(null)
+
+  // No celular as abas rolam de lado: quando a aba ativa muda por fora (ex.: um botão
+  // "Enviar documentos"), traz ela para a área visível, só na horizontal.
+  useEffect(() => {
+    const list = listRef.current
+    const active = list?.querySelector<HTMLElement>('[aria-selected="true"]')
+    if (!list || !active) return
+    const start =
+      active.getBoundingClientRect().left - list.getBoundingClientRect().left + list.scrollLeft
+    const end = start + active.offsetWidth
+    if (start < list.scrollLeft) list.scrollLeft = start
+    else if (end > list.scrollLeft + list.clientWidth) list.scrollLeft = end - list.clientWidth
+  }, [value, pathname])
 
   return (
     <div
+      ref={listRef}
       role="tablist"
       aria-label={ariaLabel}
       className={cn(
