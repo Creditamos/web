@@ -28,11 +28,11 @@ export function Toast({ open, message, onClose, duration = 4000, className }: To
       role="status"
       aria-live="polite"
       className={cn(
-        "fixed top-[97px] right-[52px] z-50 flex h-11 items-center gap-2.5 rounded-[10px] bg-brand-secondary pr-4 pl-3 text-sm font-semibold text-white shadow-lg animate-in fade-in slide-in-from-top-2",
+        "fixed top-[82px] right-4 left-4 z-50 flex min-h-11 items-center gap-2.5 rounded-[10px] bg-brand-secondary py-2.5 pr-4 pl-3 text-sm font-semibold text-white shadow-[0_12px_32px_rgba(3,8,42,0.24)] animate-in fade-in slide-in-from-top-2 sm:left-auto sm:max-w-sm xl:top-[97px] xl:right-[52px]",
         className,
       )}
     >
-      <span className="flex size-5 items-center justify-center rounded-full bg-brand-primary">
+      <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-brand-primary">
         <CheckIcon className="size-3 text-white" strokeWidth={3} />
       </span>
       {message}
