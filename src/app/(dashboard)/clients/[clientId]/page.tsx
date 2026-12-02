@@ -27,8 +27,8 @@ import {
   formatCurrency,
   formatDate,
   formatDateTime,
+  formatPhoneIntl,
   maskDocument,
-  maskPhone,
   shortId,
 } from "@/lib/format"
 import { Can } from "@/lib/scopes"
@@ -203,7 +203,7 @@ export default function ClientDetailPage({ params }: { params: Promise<{ clientI
                   { label: "Código", value: client.code },
                   { label: "Nome", value: client.name },
                   { label: "Documento", value: maskDocument(client.documentNumber) },
-                  { label: "Telefone", value: maskPhone(client.phone) },
+                  { label: "Telefone", value: formatPhoneIntl(client.phone) },
                   { label: "Criado em", value: formatDate(client.createdAt) },
                 ]}
               />

@@ -19,7 +19,7 @@ import {
   useReactivateOperator,
   useUpdateOperator,
 } from "@/features/operators"
-import { formatDate, maskDocument, maskPhone } from "@/lib/format"
+import { formatDate, formatPhoneIntl, maskDocument } from "@/lib/format"
 import { Can } from "@/lib/scopes"
 
 export default function OperatorDetailPage({
@@ -138,7 +138,7 @@ export default function OperatorDetailPage({
                   { label: "CPF", value: maskDocument(operator.cpf) },
                   { label: "RG", value: operator.rg ?? "—" },
                   { label: "Nascimento", value: formatDate(operator.birthDate) },
-                  { label: "Telefone", value: operator.phone ? maskPhone(operator.phone) : "—" },
+                  { label: "Telefone", value: formatPhoneIntl(operator.phone) },
                   { label: "E-mail", value: operator.email ?? "—" },
                   { label: "Criado em", value: formatDate(operator.createdAt) },
                 ]}

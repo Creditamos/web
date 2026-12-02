@@ -33,7 +33,13 @@ import {
   useUpdateProposalOperator,
   useUpdateProposalStatus,
 } from "@/features/proposals"
-import { formatCurrency, formatDateTime, maskDocument, maskPhone, shortId } from "@/lib/format"
+import {
+  formatCurrency,
+  formatDateTime,
+  formatPhoneIntl,
+  maskDocument,
+  shortId,
+} from "@/lib/format"
 import { Can } from "@/lib/scopes"
 
 function confirmDescription(next: ProposalStatusEnum): string {
@@ -147,7 +153,7 @@ export default function ProposalDetailPage({
               items={[
                 { label: "Cliente", value: proposal.client.name },
                 { label: "Documento", value: maskDocument(proposal.client.documentNumber ?? "") },
-                { label: "Telefone", value: maskPhone(proposal.client.phone ?? "") },
+                { label: "Telefone", value: formatPhoneIntl(proposal.client.phone) },
                 { label: "Produto", value: proposalProductName(proposal) },
                 { label: "Fornecedor", value: proposalSupplierName(proposal) ?? "—" },
                 { label: "Operador", value: proposalOperatorName(proposal) ?? "—" },
