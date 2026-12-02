@@ -1,3 +1,5 @@
 export * from "./interfaces"
+export * from "./mutations/logout-whatsapp.mutation"
 export * from "./mutations/regenerate-qrcode.mutation"
+export * from "./mutations/send-test-message.mutation"
 export * from "./queries/fetch-whatsapp-status.query"

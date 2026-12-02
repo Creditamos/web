@@ -8,4 +8,8 @@ export interface WhatsappStatus {
   qrcodeExpiresAt: string | null
   /** O último QR venceu: mostrar "Gerar novo código". */
   qrcodeExpired: boolean
+  /** Número do aparelho conectado (só dígitos, com o código do país); `null` se desconectado. */
+  phoneNumber: string | null
+  /** Nome do perfil do WhatsApp conectado, quando informado. */
+  profileName: string | null
 }

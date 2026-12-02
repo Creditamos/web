@@ -6,15 +6,18 @@ import { MessageCircleIcon, TriangleAlertIcon } from "lucide-react"
 import { Button } from "@/components/button"
 import { Skeleton } from "@/components/skeleton"
 import { useWhatsappStatus } from "@/features/whatsapp"
+import { formatPhoneIntl } from "@/lib/format"
 
 interface WhatsappStatusBarProps {
-  /** Abre o modal de conexão (Conectar / Ver QR Code). */
+  /** Desconectado: abre o modal de pareamento (QR code). */
   onConnect: () => void
+  /** Conectado: abre o modal "WhatsApp conectado" (número, teste e desconectar). */
+  onManage: () => void
   className?: string
 }
 
 /** Figma: Status Bar/WhatsApp — amarela quando desconectado, branca quando conectado. */
-export function WhatsappStatusBar({ onConnect, className }: WhatsappStatusBarProps) {
+export function WhatsappStatusBar({ onConnect, onManage, className }: WhatsappStatusBarProps) {
   const { data, isLoading } = useWhatsappStatus()
 
   if (isLoading) return <Skeleton className={cn("h-16 w-full rounded-[14px]", className)} />
@@ -31,7 +34,17 @@ export function WhatsappStatusBar({ onConnect, className }: WhatsappStatusBarPro
       >
         <MessageCircleIcon className="size-5 text-status-approved-fg" aria-hidden />
         <h2 className="text-base font-semibold text-text-primary">WhatsApp</h2>
-        <p className="text-sm text-text-secondary">Canal de mensagens aos clientes</p>
+        <p className="text-sm text-text-secondary">
+          Canal de mensagens aos clientes
+          {data?.phoneNumber ? (
+            <>
+              {" · "}
+              <span className="font-medium text-text-primary tabular-nums">
+                {formatPhoneIntl(data.phoneNumber)}
+              </span>
+            </>
+          ) : null}
+        </p>
         <div className="ml-auto flex items-center gap-4">
           <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-status-approved-fg">
             <span className="size-1.5 rounded-full bg-status-approved-fg" />
@@ -39,10 +52,10 @@ export function WhatsappStatusBar({ onConnect, className }: WhatsappStatusBarPro
           </span>
           <Button
             variant="outline"
-            onClick={onConnect}
+            onClick={onManage}
             className="h-10 rounded-[8px] border-border-default bg-white px-[18px] font-semibold text-text-primary"
           >
-            Ver QR Code
+            Gerenciar
           </Button>
         </div>
       </section>

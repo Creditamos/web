@@ -13,6 +13,7 @@ import { TablePanel } from "@/components/table-panel"
 import { TableSkeleton } from "@/components/table-skeleton"
 import { Toast } from "@/components/toast"
 import { WhatsappConnectDialog } from "@/components/whatsapp-connect-dialog"
+import { WhatsappManageDialog } from "@/components/whatsapp-manage-dialog"
 import { WhatsappStatusBar } from "@/components/whatsapp-status-bar"
 import {
   type CreditProposal,
@@ -102,9 +103,11 @@ export default function DashboardPage(): JSX.Element {
   const { data: summary, isLoading: summaryLoading } = useDashboardSummary()
   const { data: recent, isLoading: proposalsLoading } = useRecentProposals(RECENT_LIMIT, tabStatus)
   const [connectOpen, setConnectOpen] = useState(false)
-  const [toastOpen, setToastOpen] = useState(false)
-  const showConnectedToast = useCallback(() => setToastOpen(true), [])
-  const hideToast = useCallback(() => setToastOpen(false), [])
+  const [manageOpen, setManageOpen] = useState(false)
+  const [toastMessage, setToastMessage] = useState<string | null>(null)
+  const showConnectedToast = useCallback(() => setToastMessage("WhatsApp conectado"), [])
+  const showDisconnectedToast = useCallback(() => setToastMessage("WhatsApp desconectado"), [])
+  const hideToast = useCallback(() => setToastMessage(null), [])
 
   const recentProposals = recent ?? []
 
@@ -140,7 +143,11 @@ export default function DashboardPage(): JSX.Element {
         />
       </div>
 
-      <WhatsappStatusBar className="mt-10" onConnect={() => setConnectOpen(true)} />
+      <WhatsappStatusBar
+        className="mt-10"
+        onConnect={() => setConnectOpen(true)}
+        onManage={() => setManageOpen(true)}
+      />
 
       <TablePanel className="mt-10 pt-[29px]">
         <div className="flex items-center justify-between gap-4">
@@ -188,7 +195,12 @@ export default function DashboardPage(): JSX.Element {
         onOpenChange={setConnectOpen}
         onConnected={showConnectedToast}
       />
-      <Toast open={toastOpen} message="WhatsApp conectado" onClose={hideToast} />
+      <WhatsappManageDialog
+        open={manageOpen}
+        onOpenChange={setManageOpen}
+        onDisconnected={showDisconnectedToast}
+      />
+      <Toast open={toastMessage !== null} message={toastMessage ?? ""} onClose={hideToast} />
     </div>
   )
 }

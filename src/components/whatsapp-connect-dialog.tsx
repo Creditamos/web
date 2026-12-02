@@ -36,7 +36,10 @@ interface WhatsappConnectDialogProps {
   onConnected: () => void
 }
 
-/** Figma: Modal/Conectar WhatsApp — estados "Aguardando leitura" (T03) e "Código expirado" (T04). */
+/**
+ * Figma: Modal/Conectar WhatsApp — estados "Aguardando leitura" (T03) e "Código expirado" (T04).
+ * Só serve para parear: com o WhatsApp conectado, quem abre é o `WhatsappManageDialog` (C18).
+ */
 export function WhatsappConnectDialog({
   open,
   onOpenChange,
@@ -95,11 +98,7 @@ export function WhatsappConnectDialog({
 
         <Dialog.Body className="flex flex-col gap-7 sm:flex-row sm:items-center">
           <div className="relative flex size-52 shrink-0 items-center justify-center self-center rounded-[12px] border border-border-subtle bg-white p-3">
-            {connected ? (
-              <p className="text-center text-sm font-semibold text-status-approved-fg">
-                Aparelho conectado
-              </p>
-            ) : qrcode ? (
+            {qrcode ? (
               <QRCodeSVG
                 value={qrcode}
                 size={184}
@@ -141,9 +140,7 @@ export function WhatsappConnectDialog({
         </Dialog.Body>
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle px-7 py-4 text-sm">
-          {connected ? (
-            <StatusDot tone="approved">Conectado</StatusDot>
-          ) : expired ? (
+          {expired ? (
             <>
               <StatusDot tone="rejected">Código expirado</StatusDot>
               <span className="text-text-secondary">Gere um novo código para continuar.</span>
@@ -182,13 +179,12 @@ function StatusDot({
   tone,
   children,
 }: {
-  tone: "awaiting" | "rejected" | "approved"
+  tone: "awaiting" | "rejected"
   children: React.ReactNode
 }) {
   const color = {
     awaiting: "text-status-awaiting-fg [&>span]:bg-status-awaiting-fg",
     rejected: "text-status-rejected-fg [&>span]:bg-status-rejected-fg",
-    approved: "text-status-approved-fg [&>span]:bg-status-approved-fg",
   }[tone]
   return (
     <p className={cn("inline-flex items-center gap-2 font-semibold", color)}>
