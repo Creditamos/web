@@ -7,13 +7,16 @@ import { ClassificationManager } from "@/components/classification-manager"
 import { PageHeader } from "@/components/page-header"
 import { PageTabs } from "@/components/page-tabs"
 import { TablePanel } from "@/components/table-panel"
+import { useUrlFilter } from "@/hooks/use-url-filter.hook"
 import { Can } from "@/lib/scopes"
 
 type Tab = "class" | "group"
 
 /** Figma T13/T14: Classificações com abas Classes e Grupos. */
 export default function ClassificationsPage() {
-  const [tab, setTab] = useState<Tab>("class")
+  // Aba na URL (?aba=grupos): recarregar ou compartilhar o link mantém a aba (P28).
+  const [aba, setAba] = useUrlFilter("aba", "classes")
+  const tab: Tab = aba === "grupos" ? "group" : "class"
   const [creating, setCreating] = useState(false)
 
   return (
@@ -44,7 +47,7 @@ export default function ClassificationsPage() {
           ]}
           value={tab}
           onValueChange={(value) => {
-            setTab(value as Tab)
+            setAba(value === "group" ? "grupos" : "classes")
             setCreating(false)
           }}
         />
