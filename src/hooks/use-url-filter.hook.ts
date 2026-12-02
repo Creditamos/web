@@ -17,14 +17,15 @@ export function useUrlFilter(key: string, defaultValue = ""): [string, (value: s
 
   const setValue = useCallback(
     (next: string) => {
-      const params = new URLSearchParams(searchParams.toString())
+      // Lê a URL atual (não o retrato do render) para não desfazer outra mudança recente.
+      const params = new URLSearchParams(window.location.search)
       if (next && next !== defaultValue) params.set(key, next)
       else params.delete(key)
       params.delete("page")
       const query = params.toString()
       router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
     },
-    [router, pathname, searchParams, key, defaultValue],
+    [router, pathname, key, defaultValue],
   )
 
   return [value, setValue]

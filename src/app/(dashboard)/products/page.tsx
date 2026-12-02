@@ -3,7 +3,6 @@
 import { PackageIcon, PackagePlusIcon, SearchIcon } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useState } from "react"
 import { Button } from "@/components/button"
 import { columnSortValues, DataTable, type DataTableColumn } from "@/components/data-table"
 import { EmptyState } from "@/components/empty-state"
@@ -17,7 +16,9 @@ import { TablePanel } from "@/components/table-panel"
 import { TableSkeleton } from "@/components/table-skeleton"
 import { Tag } from "@/components/tag"
 import { type CreditProduct, useDeleteProduct, useProducts } from "@/features/products"
-import { applyClientTable, useClientTableState } from "@/hooks/use-client-table.hook"
+import { applyClientTable } from "@/hooks/use-client-table.hook"
+import { useUrlFilter } from "@/hooks/use-url-filter.hook"
+import { useUrlTableState } from "@/hooks/use-url-table-state.hook"
 import { formatDate } from "@/lib/format"
 import { Can } from "@/lib/scopes"
 
@@ -67,8 +68,8 @@ export default function ProductsPage() {
   const router = useRouter()
   const { data: products, isLoading, error } = useProducts()
   const deleteProduct = useDeleteProduct()
-  const { state, setSearch, toggleSort, setPage } = useClientTableState({ sortKey: "name" })
-  const [supplierFilter, setSupplierFilter] = useState("")
+  const { state, setSearch, toggleSort, setPage } = useUrlTableState({ sortKey: "name" })
+  const [supplierFilter, setSupplierFilter] = useUrlFilter("fornecedor")
 
   // Filtro por ID do fornecedor (P26): nomes iguais não se misturam.
   const supplierOptions = [
@@ -118,7 +119,6 @@ export default function ProductsPage() {
               options={supplierOptions}
               onValueChange={(value) => {
                 setSupplierFilter(value)
-                setPage(1)
               }}
             />
           </>

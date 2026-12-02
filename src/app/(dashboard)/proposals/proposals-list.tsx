@@ -26,7 +26,9 @@ import {
   proposalProductName,
   useProposals,
 } from "@/features/proposals"
-import { applyClientTable, useClientTableState } from "@/hooks/use-client-table.hook"
+import { applyClientTable } from "@/hooks/use-client-table.hook"
+import { useUrlFilter } from "@/hooks/use-url-filter.hook"
+import { useUrlTableState } from "@/hooks/use-url-table-state.hook"
 import { formatCurrency, formatDateTime } from "@/lib/format"
 import { Can } from "@/lib/scopes"
 
@@ -106,15 +108,15 @@ interface ProposalsListProps {
 export function ProposalsList({ initialNewOpen = false }: ProposalsListProps) {
   const router = useRouter()
   const [newOpen, setNewOpen] = useState(initialNewOpen)
-  const [statusFilter, setStatusFilter] = useState("")
-  const [productFilter, setProductFilter] = useState("")
+  const [statusFilter, setStatusFilter] = useUrlFilter("status")
+  const [productFilter, setProductFilter] = useUrlFilter("produto")
   const {
     data: proposals,
     isLoading,
     error,
   } = useProposals((statusFilter || undefined) as ProposalStatusEnum | undefined)
   const { data: products } = useProducts()
-  const { state, setSearch, toggleSort, setPage } = useClientTableState({
+  const { state, setSearch, toggleSort, setPage } = useUrlTableState({
     sortKey: "createdAt",
     sortDirection: "desc",
   })
@@ -167,7 +169,6 @@ export function ProposalsList({ initialNewOpen = false }: ProposalsListProps) {
               options={STATUS_OPTIONS}
               onValueChange={(value) => {
                 setStatusFilter(value)
-                setPage(1)
               }}
             />
             <FilterSelect
@@ -179,7 +180,6 @@ export function ProposalsList({ initialNewOpen = false }: ProposalsListProps) {
               }))}
               onValueChange={(value) => {
                 setProductFilter(value)
-                setPage(1)
               }}
             />
           </>

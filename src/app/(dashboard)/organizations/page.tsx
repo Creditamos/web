@@ -14,7 +14,8 @@ import { TablePanel } from "@/components/table-panel"
 import { TableSkeleton } from "@/components/table-skeleton"
 import type { Organization } from "@/features/organizations"
 import { useOrganizations } from "@/features/organizations"
-import { applyClientTable, useClientTableState } from "@/hooks/use-client-table.hook"
+import { applyClientTable } from "@/hooks/use-client-table.hook"
+import { useUrlTableState } from "@/hooks/use-url-table-state.hook"
 import { Can } from "@/lib/scopes"
 
 const columns: DataTableColumn<Organization>[] = [
@@ -53,7 +54,7 @@ const columns: DataTableColumn<Organization>[] = [
 export default function OrganizationsPage() {
   const router = useRouter()
   const { data: organizations, isLoading, error } = useOrganizations()
-  const { state, setSearch, toggleSort, setPage } = useClientTableState({ sortKey: "name" })
+  const { state, setSearch, toggleSort, setPage } = useUrlTableState({ sortKey: "name" })
 
   const items = organizations ?? []
   const { rows, totalItems, totalPages, page, pageSize } = applyClientTable({

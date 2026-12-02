@@ -16,7 +16,8 @@ import { TableSkeleton } from "@/components/table-skeleton"
 import { Tag } from "@/components/tag"
 import type { User } from "@/features/users"
 import { useDeleteUser, useUsers } from "@/features/users"
-import { applyClientTable, useClientTableState } from "@/hooks/use-client-table.hook"
+import { applyClientTable } from "@/hooks/use-client-table.hook"
+import { useUrlTableState } from "@/hooks/use-url-table-state.hook"
 import { formatDate } from "@/lib/format"
 import { Can } from "@/lib/scopes"
 
@@ -75,7 +76,7 @@ export default function UsersPage() {
   const router = useRouter()
   const { data: users, isLoading, error } = useUsers()
   const deleteUser = useDeleteUser()
-  const { state, setSearch, toggleSort, setPage } = useClientTableState({ sortKey: "name" })
+  const { state, setSearch, toggleSort, setPage } = useUrlTableState({ sortKey: "name" })
 
   const items = users ?? []
   const { rows, totalItems, totalPages, page, pageSize } = applyClientTable({

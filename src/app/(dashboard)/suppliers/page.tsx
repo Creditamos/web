@@ -15,7 +15,8 @@ import { TablePanel } from "@/components/table-panel"
 import { TableSkeleton } from "@/components/table-skeleton"
 import type { Supplier } from "@/features/suppliers"
 import { useDeleteSupplier, useSuppliers } from "@/features/suppliers"
-import { applyClientTable, useClientTableState } from "@/hooks/use-client-table.hook"
+import { applyClientTable } from "@/hooks/use-client-table.hook"
+import { useUrlTableState } from "@/hooks/use-url-table-state.hook"
 import { formatDate } from "@/lib/format"
 import { Can } from "@/lib/scopes"
 
@@ -55,7 +56,7 @@ export default function SuppliersPage() {
   const router = useRouter()
   const { data: suppliers, isLoading, error } = useSuppliers()
   const deleteSupplier = useDeleteSupplier()
-  const { state, setSearch, toggleSort, setPage } = useClientTableState({ sortKey: "name" })
+  const { state, setSearch, toggleSort, setPage } = useUrlTableState({ sortKey: "name" })
 
   const items = suppliers ?? []
   const { rows, totalItems, totalPages, page, pageSize } = applyClientTable({

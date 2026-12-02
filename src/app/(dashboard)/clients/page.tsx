@@ -15,7 +15,8 @@ import { TablePanel } from "@/components/table-panel"
 import { TableSkeleton } from "@/components/table-skeleton"
 import { Tag } from "@/components/tag"
 import { type Client, useClients, useDeleteClient } from "@/features/clients"
-import { applyClientTable, useClientTableState } from "@/hooks/use-client-table.hook"
+import { applyClientTable } from "@/hooks/use-client-table.hook"
+import { useUrlTableState } from "@/hooks/use-url-table-state.hook"
 import { formatDate } from "@/lib/format"
 import { Can } from "@/lib/scopes"
 
@@ -93,7 +94,7 @@ export default function ClientsPage() {
   const router = useRouter()
   const { data: clients, isLoading, error } = useClients()
   const deleteClient = useDeleteClient()
-  const { state, setSearch, toggleSort, setPage } = useClientTableState({ sortKey: "name" })
+  const { state, setSearch, toggleSort, setPage } = useUrlTableState({ sortKey: "name" })
 
   const items = clients ?? []
   const { rows, totalItems, totalPages, page, pageSize } = applyClientTable({

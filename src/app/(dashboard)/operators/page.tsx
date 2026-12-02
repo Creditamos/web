@@ -2,7 +2,6 @@
 
 import { MapPinIcon, SearchIcon } from "lucide-react"
 import { useRouter } from "next/navigation"
-import { useState } from "react"
 import { Button } from "@/components/button"
 import { columnSortValues, DataTable, type DataTableColumn } from "@/components/data-table"
 import { EmptyState } from "@/components/empty-state"
@@ -17,7 +16,9 @@ import { TablePanel } from "@/components/table-panel"
 import { TableSkeleton } from "@/components/table-skeleton"
 import type { Operator } from "@/features/operators"
 import { useDeleteOperator, useOperators } from "@/features/operators"
-import { applyClientTable, useClientTableState } from "@/hooks/use-client-table.hook"
+import { applyClientTable } from "@/hooks/use-client-table.hook"
+import { useUrlFilter } from "@/hooks/use-url-filter.hook"
+import { useUrlTableState } from "@/hooks/use-url-table-state.hook"
 import { formatDate, formatPhoneIntl } from "@/lib/format"
 import { Can } from "@/lib/scopes"
 
@@ -82,14 +83,19 @@ const columns: DataTableColumn<Operator>[] = [
 
 export default function OperatorsPage() {
   const router = useRouter()
-  const [activeFilter, setActiveFilter] = useState<ActiveFilter>("all")
+  const [situacao, setSituacao] = useUrlFilter("situacao", "all")
+  const activeFilter: ActiveFilter = (["all", "active", "inactive"] as const).includes(
+    situacao as ActiveFilter,
+  )
+    ? (situacao as ActiveFilter)
+    : "all"
   const {
     data: operators,
     isLoading,
     error,
   } = useOperators(activeFilter === "all" ? undefined : activeFilter === "active")
   const deleteOperator = useDeleteOperator()
-  const { state, setSearch, toggleSort, setPage } = useClientTableState({ sortKey: "fullName" })
+  const { state, setSearch, toggleSort, setPage } = useUrlTableState({ sortKey: "fullName" })
 
   const items = operators ?? []
   const { rows, totalItems, totalPages, page, pageSize } = applyClientTable({
@@ -127,7 +133,7 @@ export default function OperatorsPage() {
             <SegmentedControl
               options={ACTIVE_OPTIONS}
               value={activeFilter}
-              onValueChange={setActiveFilter}
+              onValueChange={setSituacao}
               aria-label="Filtrar por status"
             />
             <SearchInput

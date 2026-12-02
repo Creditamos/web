@@ -15,7 +15,8 @@ import { TablePanel } from "@/components/table-panel"
 import { TableSkeleton } from "@/components/table-skeleton"
 import type { Role } from "@/features/roles"
 import { useDeleteRole, useRoles } from "@/features/roles"
-import { applyClientTable, useClientTableState } from "@/hooks/use-client-table.hook"
+import { applyClientTable } from "@/hooks/use-client-table.hook"
+import { useUrlTableState } from "@/hooks/use-url-table-state.hook"
 import { Can } from "@/lib/scopes"
 
 // Figma T16: Perfil ↑ · Descrição · Permissões · Usuários · Status · Ações.
@@ -69,7 +70,7 @@ export default function RolesPage() {
   const router = useRouter()
   const { data: roles, isLoading, error } = useRoles()
   const deleteRole = useDeleteRole()
-  const { state, setSearch, toggleSort, setPage } = useClientTableState({ sortKey: "name" })
+  const { state, setSearch, toggleSort, setPage } = useUrlTableState({ sortKey: "name" })
 
   const items = roles ?? []
   const { rows, totalItems, totalPages, page, pageSize } = applyClientTable({
