@@ -8,7 +8,10 @@ function fetchRecentProposals(limit: number, status?: string): Promise<CreditPro
     .then((res) => res.data)
 }
 
-/** Propostas mais recentes (API já ordena por data, mais nova primeiro). */
+/**
+ * Propostas mais recentes: a API ordena por `createdAt`, da mais nova para a mais antiga (P19).
+ * `status` aceita um ou vários status separados por vírgula.
+ */
 export function useRecentProposals(
   limit: number,
   status?: string,

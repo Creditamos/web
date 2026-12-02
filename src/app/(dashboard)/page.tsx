@@ -29,13 +29,18 @@ import { formatCurrency, formatDateTime } from "@/lib/format"
 
 const RECENT_LIMIT = 6
 
-// Figma: abas de "Propostas recentes".
-const RECENT_TABS: Array<{ value: string; label: string; status?: ProposalStatusEnum }> = [
+// Figma: abas de "Propostas recentes". Estados de cada aba pela doc 10 (Painel), decidido no P19.
+// Recusadas e canceladas só aparecem em "Todas".
+const RECENT_TABS: Array<{ value: string; label: string; statuses?: ProposalStatusEnum[] }> = [
   { value: "all", label: "Todas" },
-  { value: "awaiting", label: "Aguardando aceite", status: "AWAITING_ACCEPTANCE" },
-  { value: "review", label: "Em análise", status: "REVIEW" },
-  { value: "pending", label: "Pendentes", status: "PENDING" },
-  { value: "approved", label: "Aprovadas", status: "APPROVED" },
+  { value: "awaiting", label: "Aguardando aceite", statuses: ["AWAITING_ACCEPTANCE"] },
+  {
+    value: "review",
+    label: "Em análise",
+    statuses: ["PENDING", "REVIEW", "SUBMITTED", "AWAITING_OPERATOR"],
+  },
+  { value: "pending", label: "Pendentes", statuses: ["PENDING_INFO"] },
+  { value: "approved", label: "Aprovadas", statuses: ["APPROVED"] },
 ]
 
 const recentProposalColumns: DataTableColumn<CreditProposal>[] = [
@@ -99,7 +104,7 @@ function plural(count: number, singular: string, pluralForm: string): string {
 export default function DashboardPage(): JSX.Element {
   const router = useRouter()
   const [tab, setTab] = useState("all")
-  const tabStatus = RECENT_TABS.find((item) => item.value === tab)?.status
+  const tabStatus = RECENT_TABS.find((item) => item.value === tab)?.statuses?.join(",")
   // P18: totais calculados no banco e só as 6 propostas recentes, em vez das listas inteiras.
   const { data: summary, isLoading: summaryLoading } = useDashboardSummary()
   const { data: recent, isLoading: proposalsLoading } = useRecentProposals(RECENT_LIMIT, tabStatus)
@@ -140,7 +145,7 @@ export default function DashboardPage(): JSX.Element {
         <StatCard
           label="Pendências"
           value={summaryLoading ? "—" : (summary?.pending ?? 0)}
-          hint="Aguardando decisão"
+          hint="Aguardando informações"
         />
       </div>
 
