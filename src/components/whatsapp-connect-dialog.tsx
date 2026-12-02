@@ -158,14 +158,14 @@ export function WhatsappConnectDialog({
                 {regenerating ? null : (
                   <>
                     {" · "}
-                    {/* Com código válido na tela, "Atualizar código". O "Gerar novo código"
+                    {/* Com código válido na tela, "Atualizar QR code". O "Gerar novo código"
                         do Figma fica no estado expirado, quando não há código válido. */}
                     <button
                       type="button"
                       onClick={regenerate}
                       className="font-semibold text-brand-secondary underline underline-offset-2"
                     >
-                      Atualizar código
+                      Atualizar QR code
                     </button>
                   </>
                 )}
