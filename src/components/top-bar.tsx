@@ -1,7 +1,7 @@
 "use client"
 
 import { cn } from "cn"
-import { ChevronDownIcon, ImageIcon, LogOutIcon, SearchIcon, Trash2Icon } from "lucide-react"
+import { ChevronDownIcon, ImageIcon, LogOutIcon, Trash2Icon } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 
 import { SidebarTrigger } from "@/components/SidebarPrimitives/sidebar-trigger"
@@ -167,7 +167,10 @@ interface TopBarProps {
   className?: string
 }
 
-/** Figma: Painel Creditamos › Top Bar (70 px). */
+/**
+ * Figma: Painel Creditamos › Top Bar (70 px). O campo "Buscar" do Figma foi retirado (P08):
+ * não tinha função e cada lista já tem a sua busca.
+ */
 export function TopBar({ className }: TopBarProps) {
   return (
     <header
@@ -177,14 +180,6 @@ export function TopBar({ className }: TopBarProps) {
       )}
     >
       <SidebarTrigger className="md:hidden" />
-      <label className="relative hidden w-[371px] sm:block">
-        <SearchIcon className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-text-secondary" />
-        <input
-          type="search"
-          placeholder="Buscar"
-          className="h-[38px] w-full rounded-[19px] border border-border-default bg-bg-subtle pr-4 pl-11 text-sm text-text-primary outline-none placeholder:text-text-placeholder focus:border-brand-primary"
-        />
-      </label>
       <div className="ml-auto flex items-center gap-6">
         <WhatsappIndicator />
         <UserMenu />
