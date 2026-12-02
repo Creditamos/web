@@ -18,7 +18,6 @@ import { StatusBadge } from "@/components/status-badge"
 import {
   type Client,
   useClient,
-  useClients,
   useSaveClientDocuments,
   useUpdateClient,
 } from "@/features/clients"
@@ -56,6 +55,8 @@ function toFormValues(client: Client): ClientFormInitialValues {
     subgroup_id: client.subgroup?.id,
     headquarters_id: client.headquarters,
     master_agent_id: client.masterAgent,
+    headquarters_ref: client.headquartersRef,
+    master_agent_ref: client.masterAgentRef,
     bank_code: client.bankCode,
     agency: client.agency,
     account: client.account,
@@ -110,7 +111,6 @@ export default function ClientDetailPage({ params }: { params: Promise<{ clientI
   const { clientId } = use(params)
   const router = useRouter()
   const { data: client, isLoading, error } = useClient(clientId)
-  const { data: clients } = useClients()
   const { data: proposals } = useClientProposals(clientId)
   const updateClient = useUpdateClient()
   const saveDocuments = useSaveClientDocuments()
@@ -140,10 +140,7 @@ export default function ClientDetailPage({ params }: { params: Promise<{ clientI
     client.class?.code === "2" ||
     client.subclass?.code === "1.10" ||
     client.subclass?.code === "1.11"
-  const hasNetwork =
-    isCorporate ||
-    isRepresentative ||
-    (clients?.some((c) => c.headquarters === client.id || c.masterAgent === client.id) ?? false)
+  const hasNetwork = isCorporate || isRepresentative || Boolean(client.hasDependents)
 
   const displayTabs = [
     { id: "overview" as ClientTab, label: "Visão geral" },
@@ -276,8 +273,8 @@ export default function ClientDetailPage({ params }: { params: Promise<{ clientI
             </Card.Header>
             <Card.Content>
               {(() => {
-                const hqClient = clients?.find((c) => c.id === client.headquarters)
-                const agentClient = clients?.find((c) => c.id === client.masterAgent)
+                const hqClient = client.headquartersRef
+                const agentClient = client.masterAgentRef
                 return (
                   <DetailList
                     items={[

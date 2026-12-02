@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { Button } from "@/components/button"
+import { ClientPicker, type ClientPickerValue } from "@/components/client-picker"
 import { ErrorNote } from "@/components/error-note"
 import { FormField } from "@/components/form-field"
 import { Input } from "@/components/input"
@@ -12,7 +13,6 @@ import {
   type ClientPersonType,
   type ClientSubclassRef,
   useClientClassifications,
-  useClients,
 } from "@/features/clients"
 
 export interface ClientFormInitialValues {
@@ -27,6 +27,9 @@ export interface ClientFormInitialValues {
   subgroup_id?: string | null
   headquarters_id?: string | null
   master_agent_id?: string | null
+  /** Código e nome da matriz e do representante, para mostrar nos seletores na edição (P38). */
+  headquarters_ref?: ClientPickerValue | null
+  master_agent_ref?: ClientPickerValue | null
   bank_code?: string | null
   agency?: string | null
   account?: string | null
@@ -115,7 +118,12 @@ export function ClientForm({
   onSubmit,
 }: ClientFormProps) {
   const { data: classifications } = useClientClassifications()
-  const { data: clients } = useClients()
+  const [headquarters, setHeadquarters] = useState<ClientPickerValue | null>(
+    initialValues?.headquarters_ref ?? null,
+  )
+  const [masterAgent, setMasterAgent] = useState<ClientPickerValue | null>(
+    initialValues?.master_agent_ref ?? null,
+  )
 
   const [values, setValues] = useState<ClientFormValues>(() => ({
     ...emptyValues,
@@ -144,30 +152,6 @@ export function ClientForm({
     ) ?? []
   const selectedGroup = classifications?.groups.find((g) => g.id === values.group_id)
   const compatibleSubgroups = selectedGroup?.subgroups ?? []
-
-  const headquarterCandidates =
-    clients?.filter(
-      (client) =>
-        client.personType === "CORPORATE" &&
-        client.id !== initialValues?.id &&
-        client.id !== values.headquarters_id,
-    ) ?? []
-
-  const masterAgentCandidates =
-    clients?.filter((client) => {
-      if (client.id === initialValues?.id) return false
-      if (client.id === values.master_agent_id) return true
-      const isPartner =
-        client.class?.code === "2" ||
-        client.subclass?.code === "1.10" ||
-        client.subclass?.code === "1.11"
-      return isPartner
-    }) ?? []
-
-  const availableMasterAgents =
-    masterAgentCandidates.length > 0
-      ? masterAgentCandidates
-      : (clients?.filter((c) => c.id !== initialValues?.id) ?? [])
 
   const setField = (field: keyof ClientFormValues, value: string) => {
     setValues((prev) => ({ ...prev, [field]: value }))
@@ -344,21 +328,18 @@ export function ClientForm({
                 : "Selecione a matriz ou filial à qual este vendedor pertence."
             }
           >
-            <NativeSelect
+            <ClientPicker
               id="client-headquarters"
-              value={values.headquarters_id}
-              onChange={(e) => setField("headquarters_id", e.target.value)}
+              value={headquarters}
+              onChange={(next) => {
+                setHeadquarters(next)
+                setField("headquarters_id", next?.id ?? "")
+              }}
+              params={{ personType: "CORPORATE", exclude: initialValues?.id }}
+              placeholder="Buscar empresa por nome, código ou CNPJ"
+              emptyText="Nenhuma empresa ativa cadastrada."
               className="sm:col-span-2"
-            >
-              <option value="">
-                {isCorporate ? "Sem matriz (é a matriz do grupo)" : "Selecione a empresa/filial"}
-              </option>
-              {headquarterCandidates.map((client) => (
-                <option key={client.id} value={client.id}>
-                  {displayName(client.code, client.name)}
-                </option>
-              ))}
-            </NativeSelect>
+            />
           </FormField>
 
           <FormField
@@ -367,21 +348,18 @@ export function ClientForm({
             optional
             hint="Parceiro ou representante responsável pela captação ou indicação (PF ou PJ)."
           >
-            <NativeSelect
+            <ClientPicker
               id="client-master-agent"
-              value={values.master_agent_id}
-              onChange={(e) => setField("master_agent_id", e.target.value)}
+              value={masterAgent}
+              onChange={(next) => {
+                setMasterAgent(next)
+                setField("master_agent_id", next?.id ?? "")
+              }}
+              params={{ partners: true, exclude: initialValues?.id }}
+              placeholder="Buscar representante por nome ou código"
+              emptyText="Nenhum representante cadastrado."
               className="sm:col-span-2"
-            >
-              <option value="">Nenhum (sem representante vinculado)</option>
-              {availableMasterAgents.map((client) => (
-                <option key={client.id} value={client.id}>
-                  {displayName(client.code, client.name)} (
-                  {client.personType === "CORPORATE" ? "PJ" : "PF"}
-                  {client.subclass?.name ? ` · ${client.subclass.name}` : ""})
-                </option>
-              ))}
-            </NativeSelect>
+            />
           </FormField>
         </div>
       </section>

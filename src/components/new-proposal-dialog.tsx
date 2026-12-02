@@ -6,13 +6,13 @@ import { type ReactNode, useEffect, useState } from "react"
 
 import { Alert } from "@/components/alert"
 import { Button } from "@/components/button"
-import { CompanyPicker } from "@/components/company-picker"
+import { ClientPicker } from "@/components/client-picker"
 import { Dialog } from "@/components/Dialog"
 import { ErrorNote } from "@/components/error-note"
 import { Input } from "@/components/input"
 import { NativeSelect } from "@/components/select-native"
 import {
-  type CompanyOption,
+  type ClientOption,
   useClientByDocument,
   useClientClassifications,
   useUpdateClient,
@@ -118,7 +118,7 @@ export function NewProposalDialog({ open, onOpenChange }: NewProposalDialogProps
   const [name, setName] = useState("")
   const [phone, setPhone] = useState("")
   const [expanded, setExpanded] = useState(false)
-  const [company, setCompany] = useState<CompanyOption | null>(null)
+  const [company, setCompany] = useState<ClientOption | null>(null)
   const [classId, setClassId] = useState("")
   const [subclassId, setSubclassId] = useState("")
 
@@ -143,7 +143,7 @@ export function NewProposalDialog({ open, onOpenChange }: NewProposalDialogProps
         : "idle"
   const client = lookupState === "found" ? lookup.data : undefined
 
-  // Empresas: buscadas no servidor só quando o seletor aparece (CompanyPicker, P32).
+  // Empresas: buscadas no servidor só quando o seletor aparece (ClientPicker, P32).
   const { data: classifications } = useClientClassifications()
   const classes = (classifications?.classes ?? []).filter((c) =>
     c.allowedPersonTypes.includes(personType),
@@ -331,10 +331,13 @@ export function NewProposalDialog({ open, onOpenChange }: NewProposalDialogProps
                     {personType === "INDIVIDUAL" ? (
                       <div className="sm:col-span-2">
                         <Field label="Empresa" optional htmlFor="np-company">
-                          <CompanyPicker
+                          <ClientPicker
                             id="np-company"
                             value={company}
                             onChange={setCompany}
+                            params={{ personType: "CORPORATE" }}
+                            placeholder="Buscar empresa por nome ou CNPJ"
+                            emptyText="Nenhuma empresa ativa cadastrada."
                             inputClassName={inputClass}
                           />
                         </Field>
