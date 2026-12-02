@@ -1,7 +1,6 @@
 "use client"
 
-import { PencilIcon, Trash2Icon } from "lucide-react"
-import Link from "next/link"
+import { Trash2Icon } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { use, useState } from "react"
 import { BackLink } from "@/components/back-link"
@@ -89,14 +88,6 @@ export default function ProductDetailPage({ params }: { params: Promise<{ produc
             <StatusBadge tone={product.isActive ? "success" : "muted"}>
               {product.isActive ? "Ativo" : "Inativo"}
             </StatusBadge>
-            <Can scope="products:update">
-              <Link href={`/products/${product.id}/edit`}>
-                <Button variant="outline" size="sm">
-                  <PencilIcon />
-                  Editar produto
-                </Button>
-              </Link>
-            </Can>
           </div>
         }
       />

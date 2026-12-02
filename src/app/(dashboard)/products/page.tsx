@@ -165,7 +165,7 @@ export default function ProductsPage() {
             rows={rows}
             getRowId={(product) => product.id}
             onRowClick={(product) => router.push(`/products/${product.id}`)}
-            onEdit={(product) => router.push(`/products/${product.id}/edit`)}
+            onEdit={(product) => router.push(`/products/${product.id}`)}
             onDelete={async (product) => {
               await deleteProduct.mutateAsync(product.id)
             }}

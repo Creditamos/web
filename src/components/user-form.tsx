@@ -116,7 +116,7 @@ export function UserForm({
         <div>
           <h2 className="text-sm font-semibold text-foreground">Perfis de acesso</h2>
           <p className="text-xs text-muted-foreground">
-            As permissões do usuário são a soma dos scopes de cada role selecionada.
+            O usuário recebe as permissões de todos os perfis marcados.
           </p>
         </div>
         {roles && roles.length > 0 ? (
@@ -145,7 +145,7 @@ export function UserForm({
             })}
           </div>
         ) : (
-          <p className="text-sm text-muted-foreground">Nenhuma role disponível.</p>
+          <p className="text-sm text-muted-foreground">Nenhum perfil disponível.</p>
         )}
       </section>
 

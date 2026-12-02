@@ -114,17 +114,9 @@ export default function ProposalDetailPage({
         }
         description={`Criada em ${formatDateTime(proposal.createdAt)}`}
         actions={
-          <div className="flex items-center gap-3">
-            <StatusBadge tone={PROPOSAL_STATUS_TONES[proposal.status]}>
-              {PROPOSAL_STATUS_LABELS[proposal.status]}
-            </StatusBadge>
-            <Can scope="proposals:update">
-              <Button variant="outline" size="sm" onClick={() => setConfirmDelete(true)}>
-                <TrashIcon />
-                Excluir
-              </Button>
-            </Can>
-          </div>
+          <StatusBadge tone={PROPOSAL_STATUS_TONES[proposal.status]}>
+            {PROPOSAL_STATUS_LABELS[proposal.status]}
+          </StatusBadge>
         }
       />
 
@@ -207,6 +199,29 @@ export default function ProposalDetailPage({
       </Card>
 
       <ProposalTimeline events={proposal.events ?? []} />
+
+      {/* P12: exclusão na Zona de perigo, como nas outras telas, e não ao lado do status. */}
+      <Can scope="proposals:update">
+        <Card>
+          <Card.Header>
+            <Card.Title className="text-destructive">Zona de perigo</Card.Title>
+          </Card.Header>
+          <Card.Content>
+            <p className="mb-4 text-sm text-muted-foreground">
+              Excluir apaga a proposta e o histórico dela. Para encerrar a proposta e manter o
+              registro, prefira cancelá-la no fluxo acima.
+            </p>
+            <Button
+              variant="destructive"
+              className="self-start"
+              onClick={() => setConfirmDelete(true)}
+            >
+              <TrashIcon />
+              Excluir proposta
+            </Button>
+          </Card.Content>
+        </Card>
+      </Can>
 
       <ConfirmDialog
         open={pendingTransition !== null}

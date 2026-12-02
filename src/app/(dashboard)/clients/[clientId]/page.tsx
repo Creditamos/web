@@ -1,12 +1,13 @@
 "use client"
 
-import { FileIcon } from "lucide-react"
+import { FileIcon, Trash2Icon } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { use, useState } from "react"
 import { BackLink } from "@/components/back-link"
 import { Button } from "@/components/button"
 import { Card } from "@/components/Card"
 import { ClientForm, type ClientFormInitialValues } from "@/components/client-form"
+import { ConfirmDialog } from "@/components/confirm-dialog"
 import { DataTable, type DataTableColumn } from "@/components/data-table"
 import { DetailList } from "@/components/detail-list"
 import { EmptyState } from "@/components/empty-state"
@@ -111,6 +112,7 @@ export default function ClientDetailPage({ params }: { params: Promise<{ clientI
   const saveDocuments = useSaveClientDocuments()
 
   const [activeTab, setActiveTab] = useState<ClientTab>("overview")
+  const [confirmDeactivate, setConfirmDeactivate] = useState(false)
 
   if (isLoading) {
     return <Loading />
@@ -152,34 +154,9 @@ export default function ClientDetailPage({ params }: { params: Promise<{ clientI
         title={client.name}
         description={`${client.code} · ${maskDocument(client.documentNumber)}`}
         actions={
-          <div className="flex items-center gap-3">
-            <StatusBadge tone={client.isActive ? "success" : "muted"}>
-              {client.isActive ? "Ativo" : "Inativo"}
-            </StatusBadge>
-            <Can scope="clients:update">
-              {client.isActive ? (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() =>
-                    void updateClient.mutateAsync({ id: client.id, input: { is_active: false } })
-                  }
-                >
-                  Desativar
-                </Button>
-              ) : (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() =>
-                    void updateClient.mutateAsync({ id: client.id, input: { is_active: true } })
-                  }
-                >
-                  Reativar
-                </Button>
-              )}
-            </Can>
-          </div>
+          <StatusBadge tone={client.isActive ? "success" : "muted"}>
+            {client.isActive ? "Ativo" : "Inativo"}
+          </StatusBadge>
         }
       />
 
@@ -249,8 +226,64 @@ export default function ClientDetailPage({ params }: { params: Promise<{ clientI
               />
             </Card.Content>
           </Card>
+
+          {/* P12: mesma Zona de perigo das outras telas; antes "Desativar" ficava no cabeçalho e agia sem confirmação. */}
+          <Can scope="clients:update">
+            <Card className="lg:col-span-3">
+              <Card.Header>
+                <Card.Title className="text-destructive">Zona de perigo</Card.Title>
+              </Card.Header>
+              <Card.Content>
+                {client.isActive ? (
+                  <>
+                    <p className="mb-4 text-sm text-muted-foreground">
+                      Desativar o cliente o tira das buscas e impede novas propostas para ele. O
+                      cadastro e o histórico continuam guardados.
+                    </p>
+                    <Button
+                      variant="destructive"
+                      className="self-start"
+                      disabled={updateClient.isPending}
+                      onClick={() => setConfirmDeactivate(true)}
+                    >
+                      <Trash2Icon />
+                      Desativar cliente
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <p className="mb-4 text-sm text-muted-foreground">
+                      Reativar o cliente o devolve às buscas e permite novas propostas.
+                    </p>
+                    <Button
+                      disabled={updateClient.isPending}
+                      onClick={() =>
+                        void updateClient.mutateAsync({ id: client.id, input: { is_active: true } })
+                      }
+                    >
+                      Reativar cliente
+                    </Button>
+                  </>
+                )}
+              </Card.Content>
+            </Card>
+          </Can>
         </div>
       )}
+
+      <ConfirmDialog
+        open={confirmDeactivate}
+        onOpenChange={setConfirmDeactivate}
+        title="Desativar cliente?"
+        description={`“${client.name}” deixará de aparecer nas buscas e não poderá receber novas propostas.`}
+        confirmLabel="Desativar"
+        destructive
+        loading={updateClient.isPending}
+        onConfirm={async () => {
+          await updateClient.mutateAsync({ id: client.id, input: { is_active: false } })
+          setConfirmDeactivate(false)
+        }}
+      />
 
       {activeTab === "organization" && (
         <div className="grid gap-6 lg:grid-cols-3">

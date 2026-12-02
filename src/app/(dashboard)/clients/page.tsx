@@ -117,7 +117,7 @@ export default function ClientsPage() {
         actions={
           <Can scope="clients:create">
             <Link href="/clients/new">
-              <Button>Novo cliente</Button>
+              <Button>+ Novo cliente</Button>
             </Link>
           </Can>
         }

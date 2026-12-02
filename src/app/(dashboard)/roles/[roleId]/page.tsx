@@ -38,8 +38,8 @@ export default function RoleDetailPage({ params }: { params: Promise<{ roleId: s
     return (
       <div className="space-y-6">
         <PageHeader
-          title="Role não encontrada"
-          description="A role pode ter sido desativada ou não existir mais."
+          title="Perfil não encontrado"
+          description="O perfil pode ter sido desativado ou não existir mais."
           breadcrumb={<BackLink href="/roles" label="Perfis & Acessos" />}
         />
         {error ? <ErrorNote className="m-0">{error.message}</ErrorNote> : null}
@@ -56,7 +56,7 @@ export default function RoleDetailPage({ params }: { params: Promise<{ roleId: s
       await updateRole.mutateAsync({ id: role.id, input: values })
       setSaved(true)
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : "Falha ao salvar a role.")
+      setFormError(err instanceof Error ? err.message : "Falha ao salvar o perfil.")
     }
   }
 
@@ -77,10 +77,10 @@ export default function RoleDetailPage({ params }: { params: Promise<{ roleId: s
         copyId={role.id}
         breadcrumb={<BackLink href="/roles" label="Perfis & Acessos" />}
         title={<span className="font-mono">{role.name}</span>}
-        description={`${role.userCount} usuário${role.userCount === 1 ? "" : "s"} · Criada em ${formatDate(role.createdAt)}`}
+        description={`${role.userCount} usuário${role.userCount === 1 ? "" : "s"} · Criado em ${formatDate(role.createdAt)}`}
         actions={
           <StatusBadge tone={role.isActive ? "success" : "muted"}>
-            {role.isActive ? "Ativa" : "Inativa"}
+            {role.isActive ? "Ativo" : "Inativo"}
           </StatusBadge>
         }
       />
@@ -90,11 +90,11 @@ export default function RoleDetailPage({ params }: { params: Promise<{ roleId: s
           <Card>
             <Card.Header>
               <div>
-                <Card.Title>Editar role</Card.Title>
+                <Card.Title>Editar perfil</Card.Title>
                 <Card.Description>
                   {isProtected
                     ? "Role protegida — não é possível alterar nome, permissões ou status."
-                    : "Configure o nome, a descrição e as permissões da role."}
+                    : "Configure o nome, a descrição e as permissões do perfil."}
                 </Card.Description>
               </div>
               {saved ? <span className="text-sm text-success">Alterações salvas.</span> : null}
@@ -129,7 +129,7 @@ export default function RoleDetailPage({ params }: { params: Promise<{ roleId: s
                   { label: "Descrição", value: role.description ?? "—" },
                   { label: "Permissões", value: `${role.scopes.length}` },
                   { label: "Usuários", value: `${role.userCount}` },
-                  { label: "Criada em", value: formatDate(role.createdAt) },
+                  { label: "Criado em", value: formatDate(role.createdAt) },
                 ]}
               />
             </Card.Content>
@@ -152,7 +152,7 @@ export default function RoleDetailPage({ params }: { params: Promise<{ roleId: s
                 </Card.Header>
                 <Card.Content>
                   <p className="mb-4 text-sm text-muted-foreground">
-                    Desativar a role impede que usuários continuem recebendo estas permissões.
+                    Desativar o perfil tira estas permissões dos usuários vinculados.
                   </p>
                   <Button
                     variant="destructive"
@@ -160,7 +160,7 @@ export default function RoleDetailPage({ params }: { params: Promise<{ roleId: s
                     onClick={() => setConfirmOpen(true)}
                   >
                     <Trash2Icon />
-                    Desativar role
+                    Desativar perfil
                   </Button>
                 </Card.Content>
               </Card>
@@ -172,7 +172,7 @@ export default function RoleDetailPage({ params }: { params: Promise<{ roleId: s
       <ConfirmDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
-        title="Desativar role?"
+        title="Desativar perfil?"
         description={`“${role.name}” deixará de conceder permissões aos usuários vinculados.`}
         confirmLabel="Desativar"
         destructive

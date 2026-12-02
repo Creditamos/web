@@ -18,7 +18,7 @@ export default function NewRolePage() {
       const role = await createRole.mutateAsync(values)
       router.push(`/roles/${role.id}`)
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Falha ao criar a role.")
+      setError(err instanceof Error ? err.message : "Falha ao criar o perfil.")
     }
   }
 
@@ -26,12 +26,12 @@ export default function NewRolePage() {
     <div className="space-y-6">
       <PageHeader
         breadcrumb={<BackLink href="/roles" label="Perfis & Acessos" />}
-        title="Nova role"
-        description="Defina um perfil de acesso combinando permissões (scopes)."
+        title="Novo perfil"
+        description="Defina o que este perfil pode ver e fazer no painel."
       />
       <div className="max-w-3xl">
         <RoleForm
-          submitLabel="Criar role"
+          submitLabel="Criar perfil"
           submitting={createRole.isPending}
           error={error}
           onSubmit={handleSubmit}
