@@ -56,7 +56,9 @@ export function WhatsappConnectDialog({
   // A validade vem da API (P20): o painel só conta o tempo até `qrcodeExpiresAt`.
   const secondsLeft = expiresAt === null ? null : Math.max(0, Math.ceil((expiresAt - now) / 1000))
   const expired = Boolean(data?.qrcodeExpired) || secondsLeft === 0
-  const qrcode = liveQrcode ?? (expired ? lastQrcodeRef.current : null)
+  const regenerating = regenerateMutation.isPending
+  // Gerando um código novo: esconde o QR atual (que vai deixar de valer) até o novo chegar.
+  const qrcode = regenerating ? null : (liveQrcode ?? (expired ? lastQrcodeRef.current : null))
 
   const regenerate = useCallback(() => {
     regenerateMutation.mutate()
@@ -111,7 +113,7 @@ export function WhatsappConnectDialog({
                 Gerando código...
               </span>
             )}
-            {expired && !connected ? (
+            {expired && !connected && !regenerating ? (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-white/40">
                 <p className="text-sm font-medium text-text-primary">O código expirou</p>
                 <Button
@@ -150,18 +152,23 @@ export function WhatsappConnectDialog({
             <>
               <StatusDot tone="awaiting">Aguardando leitura…</StatusDot>
               <span className="text-text-secondary">
-                {secondsLeft === null
-                  ? "Gerando código"
-                  : `O código expira em ${formatCountdown(secondsLeft)}`}{" "}
-                ·{" "}
-                <button
-                  type="button"
-                  onClick={regenerate}
-                  disabled={regenerateMutation.isPending}
-                  className="font-semibold text-brand-secondary underline underline-offset-2"
-                >
-                  Gerar novo código
-                </button>
+                {regenerating || secondsLeft === null
+                  ? "Gerando código..."
+                  : `O código expira em ${formatCountdown(secondsLeft)}`}
+                {regenerating ? null : (
+                  <>
+                    {" · "}
+                    {/* Com código válido na tela, "Atualizar código". O "Gerar novo código"
+                        do Figma fica no estado expirado, quando não há código válido. */}
+                    <button
+                      type="button"
+                      onClick={regenerate}
+                      className="font-semibold text-brand-secondary underline underline-offset-2"
+                    >
+                      Atualizar código
+                    </button>
+                  </>
+                )}
               </span>
             </>
           )}
