@@ -14,7 +14,7 @@ export function TablePanel({ toolbar, footer, children, className }: TablePanelP
     <section
       data-slot="table-panel"
       className={cn(
-        "rounded-[14px] bg-white px-[27px] pt-6 pb-4 shadow-[0_6px_24px_rgba(3,8,42,0.06)]",
+        "rounded-[14px] bg-white px-4 pt-4 pb-3 shadow-[0_6px_24px_rgba(3,8,42,0.06)] sm:px-[27px] sm:pt-6 sm:pb-4",
         className,
       )}
     >

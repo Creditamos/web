@@ -47,6 +47,7 @@ const recentProposalColumns: DataTableColumn<CreditProposal>[] = [
   {
     key: "client",
     header: "Cliente",
+    mobile: "title",
     cell: (p) => <span className="font-semibold text-text-primary">{p.client.name}</span>,
   },
   {
@@ -113,11 +114,11 @@ export default function DashboardPage(): JSX.Element {
 
   return (
     <div className="flex flex-col">
-      <h1 className="text-[28px] leading-[35px] font-bold tracking-[-0.11px] text-text-primary">
+      <h1 className="text-2xl leading-[30px] font-bold tracking-[-0.11px] text-text-primary sm:text-[28px] sm:leading-[35px]">
         Painel
       </h1>
 
-      <div className="mt-10 grid grid-cols-1 gap-7 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:mt-10 sm:gap-7 xl:grid-cols-4">
         <StatCard
           label="Propostas"
           value={summaryLoading ? "—" : (summary?.proposals ?? 0)}

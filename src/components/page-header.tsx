@@ -30,17 +30,17 @@ export function PageHeader({
     >
       <div className="min-w-0">
         {breadcrumb ? <div>{breadcrumb}</div> : null}
-        <div className="flex min-w-0 items-center gap-2">
-          <h1 className="truncate text-[28px] leading-[35px] font-bold tracking-[-0.11px] text-text-primary">
+        <div className="flex min-w-0 items-start gap-2 sm:items-center">
+          <h1 className="text-2xl leading-[30px] font-bold tracking-[-0.11px] [overflow-wrap:anywhere] text-text-primary sm:truncate sm:text-[28px] sm:leading-[35px]">
             {title}
           </h1>
-          {copyId ? <CopyIdButton id={copyId} className="shrink-0" /> : null}
+          {copyId ? <CopyIdButton id={copyId} className="mt-0.5 shrink-0 sm:mt-0" /> : null}
         </div>
         {description ? (
           <p className="mt-1 text-sm leading-[18px] text-text-secondary">{description}</p>
         ) : null}
       </div>
-      {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
+      {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
     </div>
   )
 }

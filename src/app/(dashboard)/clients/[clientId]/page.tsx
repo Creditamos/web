@@ -1,6 +1,5 @@
 "use client"
 
-import { cn } from "cn"
 import { FileIcon } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { use, useState } from "react"
@@ -14,13 +13,9 @@ import { EmptyState } from "@/components/empty-state"
 import { ErrorNote } from "@/components/error-note"
 import { Loading } from "@/components/loading"
 import { PageHeader } from "@/components/page-header"
+import { PageTabs } from "@/components/page-tabs"
 import { StatusBadge } from "@/components/status-badge"
-import {
-  type Client,
-  useClient,
-  useSaveClientDocuments,
-  useUpdateClient,
-} from "@/features/clients"
+import { type Client, useClient, useSaveClientDocuments, useUpdateClient } from "@/features/clients"
 import {
   type CreditProposal,
   PROPOSAL_STATUS_LABELS,
@@ -188,21 +183,13 @@ export default function ClientDetailPage({ params }: { params: Promise<{ clientI
         }
       />
 
-      <div className="flex gap-4 border-b border-border">
-        {displayTabs.map(({ id, label }) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => setActiveTab(id)}
-            className={cn(
-              "-mb-px border-b-2 border-transparent pb-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none",
-              activeTab === id && "border-foreground text-foreground",
-            )}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      {/* Mesmas abas das outras telas: não quebram linha e rolam de lado no celular. */}
+      <PageTabs
+        aria-label="Seções do cliente"
+        items={displayTabs.map(({ id, label }) => ({ value: id, label }))}
+        value={activeTab}
+        onValueChange={(value) => setActiveTab(value as ClientTab)}
+      />
 
       {activeTab === "overview" && (
         <div className="grid gap-6 lg:grid-cols-3">

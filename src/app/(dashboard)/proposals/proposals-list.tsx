@@ -48,6 +48,7 @@ const columns: DataTableColumn<CreditProposal>[] = [
   {
     key: "client",
     header: "Cliente",
+    mobile: "title",
     sortValue: (p) => p.client.name,
     className: "max-w-[160px]",
     cell: (p) => (

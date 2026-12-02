@@ -2,7 +2,7 @@
 
 import { cn } from "cn"
 import { ArrowDownIcon, ArrowUpIcon, PencilIcon, Trash2Icon } from "lucide-react"
-import { type ReactNode, useState } from "react"
+import { type ReactNode, useId, useState } from "react"
 import { Button } from "@/components/button"
 import { ConfirmDialog } from "@/components/confirm-dialog"
 import type { SortDirection } from "@/hooks/use-client-table.hook"
@@ -15,6 +15,26 @@ export interface DataTableColumn<T> {
   align?: "left" | "right"
   className?: string
   headerClassName?: string
+  /**
+   * Papel da coluna no cartão do celular e do tablet (abaixo de 1024 px, como a sidebar):
+   * `title` (linha principal), `aside` (à direita do título, ex.: status), `hidden` (some) ou
+   * `field` (linha "Rótulo  valor"). Sem valor: a 1ª coluna é o título, `status`/`isActive`
+   * fica ao lado e o resto vira linha.
+   */
+  mobile?: "title" | "aside" | "field" | "hidden"
+}
+
+type MobileRole = NonNullable<DataTableColumn<unknown>["mobile"]>
+
+function mobileRoles<T>(columns: DataTableColumn<T>[]): MobileRole[] {
+  const explicitTitle = columns.some((column) => column.mobile === "title")
+  const explicitAside = columns.some((column) => column.mobile === "aside")
+  return columns.map((column, index) => {
+    if (column.mobile) return column.mobile
+    if (!explicitTitle && index === 0) return "title"
+    if (!explicitAside && (column.key === "status" || column.key === "isActive")) return "aside"
+    return "field"
+  })
 }
 
 export type SortValueAccessor<T> = (row: T) => string | number | null | undefined
@@ -63,10 +83,151 @@ export function DataTable<T>({
   hideActions = false,
 }: DataTableProps<T>) {
   const [deletingRow, setDeletingRow] = useState<T | null>(null)
+  const sortSelectId = useId()
+  const roles = mobileRoles(columns)
+  const sortableColumns = onSortChange ? columns.filter((column) => column.sortValue) : []
+  const activeSortColumn = sortableColumns.find((column) => column.key === sortKey)
 
   return (
     <>
-      <div className="w-full overflow-x-auto">
+      {/* Celular e tablet: cada linha vira um cartão; a tabela rolando de lado escondia colunas como o Status. */}
+      <div className="lg:hidden">
+        {sortableColumns.length > 0 ? (
+          <div className="mb-2 flex items-center justify-end gap-1 text-sm text-text-secondary">
+            <label htmlFor={sortSelectId} className="shrink-0">
+              Ordenar por
+            </label>
+            <select
+              id={sortSelectId}
+              value={activeSortColumn?.key ?? ""}
+              onChange={(event) => {
+                const column = sortableColumns.find((item) => item.key === event.target.value)
+                if (column) onSortChange?.(column)
+              }}
+              className="h-9 min-w-0 rounded-md bg-transparent pr-1 font-medium text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+            >
+              {activeSortColumn ? null : <option value="">Padrão</option>}
+              {sortableColumns.map((column) => (
+                <option key={column.key} value={column.key}>
+                  {typeof column.header === "string" ? column.header : column.key}
+                </option>
+              ))}
+            </select>
+            {activeSortColumn ? (
+              <Button
+                type="button"
+                size="icon-sm"
+                variant="ghost"
+                aria-label={sortDirection === "asc" ? "Ordem crescente" : "Ordem decrescente"}
+                title="Inverter a ordem"
+                onClick={() => onSortChange?.(activeSortColumn)}
+              >
+                {sortDirection === "asc" ? <ArrowUpIcon /> : <ArrowDownIcon />}
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
+        <ul className="divide-y divide-border-subtle border-y border-border-subtle">
+          {rows.map((row) => {
+            const editEnabled = Boolean(onEdit) && (canEdit ? canEdit(row) : true)
+            const deleteEnabled = Boolean(onDelete) && (canDelete ? canDelete(row) : true)
+            const showActions = !hideActions && (editEnabled || deleteEnabled)
+            const open = onRowClick ? () => onRowClick(row) : undefined
+            return (
+              <li
+                key={getRowId(row)}
+                className={cn(
+                  "flex flex-col gap-2 py-3.5",
+                  open && "cursor-pointer active:bg-bg-subtle/60",
+                )}
+                onClick={open}
+                onKeyDown={
+                  open
+                    ? (event) => {
+                        if (event.target !== event.currentTarget) return
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault()
+                          open()
+                        }
+                      }
+                    : undefined
+                }
+                tabIndex={open ? 0 : undefined}
+                role={open ? "link" : undefined}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1 text-[15px] font-semibold text-text-primary [&_*]:max-w-full">
+                    {columns.map((column, index) =>
+                      roles[index] === "title" ? (
+                        <div key={column.key} className="min-w-0">
+                          {column.cell(row)}
+                        </div>
+                      ) : null,
+                    )}
+                  </div>
+                  {columns.map((column, index) =>
+                    roles[index] === "aside" ? (
+                      <div key={column.key} className="shrink-0">
+                        {column.cell(row)}
+                      </div>
+                    ) : null,
+                  )}
+                </div>
+                {roles.includes("field") ? (
+                  <dl className="grid grid-cols-[minmax(0,auto)_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm sm:grid-cols-3 sm:gap-y-3 md:grid-cols-4">
+                    {columns.map((column, index) =>
+                      roles[index] === "field" ? (
+                        <div key={column.key} className="contents sm:block sm:min-w-0">
+                          <dt className="text-text-secondary sm:text-xs">{column.header}</dt>
+                          <dd className="min-w-0 text-right text-text-primary max-sm:[&>*]:ml-auto [&>*]:max-w-full sm:mt-0.5 sm:text-left">
+                            {column.cell(row)}
+                          </dd>
+                        </div>
+                      ) : null,
+                    )}
+                  </dl>
+                ) : null}
+                {showActions ? (
+                  <div className="-mb-1 flex justify-end gap-1">
+                    {editEnabled ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        className="text-text-muted"
+                        onClick={(event) => {
+                          event.stopPropagation()
+                          onEdit?.(row)
+                        }}
+                      >
+                        <PencilIcon className="size-4" />
+                        Editar
+                      </Button>
+                    ) : null}
+                    {deleteEnabled ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        className="text-text-muted hover:bg-destructive/10 hover:text-destructive"
+                        onClick={(event) => {
+                          event.stopPropagation()
+                          setDeletingRow(row)
+                        }}
+                      >
+                        <Trash2Icon className="size-4" />
+                        Excluir
+                      </Button>
+                    ) : null}
+                  </div>
+                ) : null}
+              </li>
+            )
+          })}
+        </ul>
+      </div>
+
+      <div className="hidden w-full overflow-x-auto lg:block">
         <table className="w-full border-separate border-spacing-0 text-sm">
           <thead>
             {/* Figma: Table/Header — fundo #f5f6fa, 48 px, cantos arredondados */}

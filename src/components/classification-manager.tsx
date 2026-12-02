@@ -283,7 +283,7 @@ function AccordionNode({
   return (
     <div className="overflow-hidden rounded-[12px] border border-border-subtle bg-white">
       {/* Cabeçalho da classe */}
-      <div className="flex min-h-14 items-center gap-3 px-6">
+      <div className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 sm:flex-nowrap sm:px-6 sm:py-0">
         <button
           type="button"
           aria-expanded={open}
@@ -303,15 +303,20 @@ function AccordionNode({
         ) : (
           <>
             <span className="w-6 text-sm text-text-secondary">{item.code}</span>
-            <span className="text-base font-medium text-text-primary">{item.name}</span>
-            {item.allowedPersonTypes?.map((personType) => (
-              <Tag key={personType}>{personType === "INDIVIDUAL" ? "PF" : "PJ"}</Tag>
-            ))}
-            <span className="ml-auto text-sm text-text-secondary">
-              {childNodes.length === 0
-                ? child.none
-                : `${childNodes.length} ${childNodes.length === 1 ? child.singular : child.plural}`}
+            <span className="min-w-0 flex-1 text-base font-medium text-text-primary sm:flex-none">
+              {item.name}
             </span>
+            {/* No celular, tipos e contagem descem para uma 2ª linha, alinhada ao nome. */}
+            <div className="order-last flex basis-full items-center gap-2 pl-[52px] sm:order-none sm:basis-auto sm:flex-1 sm:gap-3 sm:pl-0">
+              {item.allowedPersonTypes?.map((personType) => (
+                <Tag key={personType}>{personType === "INDIVIDUAL" ? "PF" : "PJ"}</Tag>
+              ))}
+              <span className="ml-auto text-sm text-text-secondary">
+                {childNodes.length === 0
+                  ? child.none
+                  : `${childNodes.length} ${childNodes.length === 1 ? child.singular : child.plural}`}
+              </span>
+            </div>
             <RowActions
               onEdit={() => setEditingId(item.id)}
               onDelete={() => setDeleting({ kind: parentKind, node: item })}
@@ -326,7 +331,7 @@ function AccordionNode({
           {childNodes.map((node) => (
             <div
               key={node.id}
-              className="group/sub flex min-h-11 items-center gap-3 border-b border-border-subtle pr-6 pl-14 hover:bg-bg-subtle/60"
+              className="group/sub flex min-h-11 items-center gap-3 border-b border-border-subtle pr-2 pl-10 hover:bg-bg-subtle/60 sm:pr-6 sm:pl-14"
             >
               {editingId === node.id ? (
                 <EditFields
@@ -338,9 +343,9 @@ function AccordionNode({
               ) : (
                 <>
                   <span className="w-[41px] text-sm text-text-secondary">{node.code}</span>
-                  <span className="text-sm text-text-primary">{node.name}</span>
+                  <span className="min-w-0 flex-1 text-sm text-text-primary">{node.name}</span>
                   <RowActions
-                    className="ml-auto opacity-0 transition-opacity group-hover/sub:opacity-100 focus-within:opacity-100"
+                    className="ml-auto shrink-0 transition-opacity focus-within:opacity-100 group-hover/sub:opacity-100 [@media(hover:hover)]:opacity-0"
                     onEdit={() => setEditingId(node.id)}
                     onDelete={() => setDeleting({ kind: child.kind, node })}
                   />
@@ -348,7 +353,7 @@ function AccordionNode({
               )}
             </div>
           ))}
-          <div className="flex min-h-11 items-center pr-6 pl-14">
+          <div className="flex min-h-11 items-center pr-4 pl-10 sm:pr-6 sm:pl-14">
             {creating ? (
               <InlineEditor
                 allowsPersonTypes={parentKind === "class"}

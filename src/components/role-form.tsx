@@ -165,7 +165,7 @@ export function RoleForm({
 
       {error ? <ErrorNote className="m-0">{error}</ErrorNote> : null}
 
-      <div className="flex items-center justify-end border-t border-border pt-4">
+      <div className="sticky bottom-0 z-10 -mx-4 flex border-t border-border bg-white px-4 py-3 sm:static sm:mx-0 sm:justify-end sm:bg-transparent sm:px-0 sm:pt-4 sm:pb-0 max-sm:[&>button]:h-11 max-sm:[&>button]:w-full">
         <Button type="submit" disabled={submitting}>
           {submitting ? "Salvando..." : submitLabel}
         </Button>
