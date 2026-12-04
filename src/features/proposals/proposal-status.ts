@@ -1,7 +1,7 @@
 import type { Scope } from "@/lib/scopes"
 import type { ProposalStatusEnum } from "./interfaces/credit-proposal.interface"
 
-export type StatusTone = "success" | "warning" | "danger" | "info" | "muted"
+export type StatusTone = "success" | "warning" | "pending" | "danger" | "info" | "muted"
 
 export const PROPOSAL_STATUS_LABELS: Record<ProposalStatusEnum, string> = {
   PENDING: "Pendente",
@@ -10,17 +10,27 @@ export const PROPOSAL_STATUS_LABELS: Record<ProposalStatusEnum, string> = {
   AWAITING_OPERATOR: "Aguardando operador",
   PENDING_INFO: "Aguardando informações",
   REVIEW: "Em análise",
-  APPROVED: "Aprovado",
-  REJECTED: "Rejeitado",
-  CANCELLED: "Cancelado",
+  APPROVED: "Aprovada",
+  REJECTED: "Recusada",
+  CANCELLED: "Cancelada",
 }
 
+/**
+ * Cor de cada status (P05). O Figma define 5 cores; os outros status seguem a mesma regra,
+ * "de quem é a vez", para a cor dizer o que fazer sem ler o texto:
+ * - laranja (pending): a equipe precisa agir — Pendente, Aguardando informações;
+ * - amarelo (warning): espera o cliente — Aguardando aceite;
+ * - azul (info): em andamento, fora das mãos da equipe — Em análise, Enviada ao banco,
+ *   Aguardando operador (pré-aprovada, espera a decisão do operador do banco);
+ * - verde, vermelho e cinza: finais — Aprovada, Recusada, Cancelada.
+ * O texto do selo continua distinguindo status da mesma cor.
+ */
 export const PROPOSAL_STATUS_TONES: Record<ProposalStatusEnum, StatusTone> = {
-  PENDING: "warning",
+  PENDING: "pending",
   AWAITING_ACCEPTANCE: "warning",
   SUBMITTED: "info",
-  AWAITING_OPERATOR: "warning",
-  PENDING_INFO: "warning",
+  AWAITING_OPERATOR: "info",
+  PENDING_INFO: "pending",
   REVIEW: "info",
   APPROVED: "success",
   REJECTED: "danger",

@@ -146,3 +146,11 @@ export function proposalClassName(proposal: Pick<CreditProposal, "product">): st
 export function proposalOperatorName(proposal: Pick<CreditProposal, "operator">): string | null {
   return proposal.operator?.fullName ?? null
 }
+
+/** Código exibido da proposta (Figma: "#01A147FE"). `length` = quantidade de caracteres. */
+export function proposalCode(
+  proposal: Pick<CreditProposal, "externalKey" | "id">,
+  length = 8,
+): string {
+  return `#${(proposal.externalKey ?? proposal.id).replace(/^#/, "").slice(0, length).toUpperCase()}`
+}

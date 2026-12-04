@@ -10,7 +10,7 @@ export function DialogBackdrop({
   return (
     <DialogPrimitive.Backdrop
       className={cn(
-        "fixed inset-0 z-50 bg-black/60 data-starting-style:opacity-0 data-ending-style:opacity-0 transition-opacity",
+        "fixed inset-0 z-50 bg-brand-secondary/45 data-starting-style:opacity-0 data-ending-style:opacity-0 transition-opacity",
         className,
       )}
       {...props}

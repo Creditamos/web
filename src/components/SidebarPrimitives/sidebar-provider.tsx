@@ -7,8 +7,13 @@ import { useIsMobile } from "@/hooks/use-mobile.hook"
 
 const SIDEBAR_COOKIE_NAME = "sidebar_state"
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7
-const SIDEBAR_WIDTH = "16rem"
-const SIDEBAR_WIDTH_MOBILE = "18rem"
+const SIDEBAR_WIDTH = "18.3125rem"
+const SIDEBAR_WIDTH_MOBILE = SIDEBAR_WIDTH
+/**
+ * Abaixo de 1024 px a sidebar vira gaveta (P09): com 293 px fixos, sobraria pouco espaço
+ * para as tabelas num tablet. Mantenha em sincronia com os prefixos `lg:` de sidebar-root.tsx.
+ */
+const SIDEBAR_DRAWER_BREAKPOINT = 1024
 const SIDEBAR_WIDTH_ICON = "3rem"
 const SIDEBAR_KEYBOARD_SHORTCUT = "b"
 
@@ -35,6 +40,7 @@ function useSidebar() {
 
 function SidebarProvider({
   defaultOpen = true,
+  collapsible = true,
   open: openProp,
   onOpenChange: setOpenProp,
   className,
@@ -43,10 +49,12 @@ function SidebarProvider({
   ...props
 }: React.ComponentProps<"div"> & {
   defaultOpen?: boolean
+  /** `false` mantém a sidebar sempre aberta no desktop (sem recolher pelo atalho). */
+  collapsible?: boolean
   open?: boolean
   onOpenChange?: (open: boolean) => void
 }) {
-  const isMobile = useIsMobile()
+  const isMobile = useIsMobile(SIDEBAR_DRAWER_BREAKPOINT)
   const [openMobile, setOpenMobile] = React.useState(false)
 
   // This is the internal state of the sidebar.
@@ -70,8 +78,9 @@ function SidebarProvider({
 
   // Helper to toggle the sidebar.
   const toggleSidebar = React.useCallback(() => {
-    return isMobile ? setOpenMobile((open) => !open) : setOpen((open) => !open)
-  }, [isMobile, setOpen, setOpenMobile])
+    if (isMobile) return setOpenMobile((open) => !open)
+    if (collapsible) setOpen((open) => !open)
+  }, [isMobile, collapsible, setOpen, setOpenMobile])
 
   // Adds a keyboard shortcut to toggle the sidebar.
   React.useEffect(() => {
@@ -88,12 +97,12 @@ function SidebarProvider({
 
   // We add a state so that we can do data-state="expanded" or "collapsed".
   // This makes it easier to style the sidebar with Tailwind classes.
-  const state = open ? "expanded" : "collapsed"
+  const state = open || !collapsible ? "expanded" : "collapsed"
 
   const contextValue = React.useMemo<SidebarContextProps>(
     () => ({
       state,
-      open,
+      open: open || !collapsible,
       setOpen,
       isMobile,
       openMobile,

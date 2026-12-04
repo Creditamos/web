@@ -9,39 +9,27 @@ import { ErrorNote } from "@/components/error-note"
 import { PageHeader } from "@/components/page-header"
 import { Pagination } from "@/components/pagination"
 import { SearchInput } from "@/components/search-input"
+import { SectionTabs } from "@/components/section-tabs"
 import { StatusBadge } from "@/components/status-badge"
 import { TablePanel } from "@/components/table-panel"
 import { TableSkeleton } from "@/components/table-skeleton"
 import type { Supplier } from "@/features/suppliers"
 import { useDeleteSupplier, useSuppliers } from "@/features/suppliers"
-import { applyClientTable, useClientTableState } from "@/hooks/use-client-table.hook"
+import { applyClientTable } from "@/hooks/use-client-table.hook"
+import { useUrlTableState } from "@/hooks/use-url-table-state.hook"
 import { formatDate } from "@/lib/format"
 import { Can } from "@/lib/scopes"
 
+// Figma T11: Fornecedor ↑ ("código · nome") · Status · Criado em · Ações.
 const columns: DataTableColumn<Supplier>[] = [
-  {
-    key: "code",
-    header: "Código",
-    sortValue: (supplier) => supplier.code,
-    cell: (supplier) => <span className="font-mono text-xs text-foreground">{supplier.code}</span>,
-  },
   {
     key: "name",
     header: "Fornecedor",
     sortValue: (supplier) => supplier.name,
-    cell: (supplier) => <span className="font-medium text-foreground">{supplier.name}</span>,
-  },
-  {
-    key: "class",
-    header: "Classificação",
-    sortValue: (supplier) => supplier.class?.code ?? "",
     cell: (supplier) => (
-      <div className="flex flex-col">
-        <span className="text-sm">{supplier.class?.name ?? "—"}</span>
-        {supplier.subclass ? (
-          <span className="text-xs text-muted-foreground">{supplier.subclass.name}</span>
-        ) : null}
-      </div>
+      <span className="text-text-primary">
+        {supplier.code} · {supplier.name}
+      </span>
     ),
   },
   {
@@ -58,7 +46,9 @@ const columns: DataTableColumn<Supplier>[] = [
     key: "createdAt",
     header: "Criado em",
     sortValue: (supplier) => supplier.createdAt,
-    cell: (supplier) => <span className="text-sm">{formatDate(supplier.createdAt)}</span>,
+    cell: (supplier) => (
+      <span className="text-text-secondary">{formatDate(supplier.createdAt)}</span>
+    ),
   },
 ]
 
@@ -66,7 +56,7 @@ export default function SuppliersPage() {
   const router = useRouter()
   const { data: suppliers, isLoading, error } = useSuppliers()
   const deleteSupplier = useDeleteSupplier()
-  const { state, setSearch, toggleSort, setPage } = useClientTableState({ sortKey: "name" })
+  const { state, setSearch, toggleSort, setPage } = useUrlTableState({ sortKey: "name" })
 
   const items = suppliers ?? []
   const { rows, totalItems, totalPages, page, pageSize } = applyClientTable({
@@ -85,24 +75,25 @@ export default function SuppliersPage() {
   })
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-5">
       <PageHeader
-        title="Fornecedores"
+        title="Produtos & Parceiros"
         description="Instituições parceiras que originam produtos de crédito."
         actions={
           <Can scope="suppliers:create">
-            <Button onClick={() => router.push("/suppliers/new")}>Cadastrar fornecedor</Button>
+            <Button onClick={() => router.push("/suppliers/new")}>+ Novo fornecedor</Button>
           </Can>
         }
       />
+      <SectionTabs section="products-partners" />
 
       <TablePanel
         toolbar={
           <SearchInput
             value={state.search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Buscar por código, nome ou classe"
-            containerClassName="w-full max-w-72"
+            placeholder="Buscar por código ou nome"
+            containerClassName="max-w-[380px]"
           />
         }
         footer={

@@ -1,4 +1,5 @@
 import { DialogBackdrop } from "./dialog-backdrop"
+import { DialogBody } from "./dialog-body"
 import { DialogClose } from "./dialog-close"
 import { DialogContent } from "./dialog-content"
 import { DialogDescription } from "./dialog-description"
@@ -20,6 +21,7 @@ export const Dialog = Object.assign(DialogRoot, {
   Title: DialogTitle,
   Description: DialogDescription,
   Header: DialogHeader,
+  Body: DialogBody,
   Footer: DialogFooter,
   Content: DialogContent,
 })

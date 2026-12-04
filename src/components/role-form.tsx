@@ -32,6 +32,36 @@ interface RoleFormProps {
   onSubmit: (values: RoleSubmitValues) => Promise<void> | void
 }
 
+// P12: permissões em português, na ordem do menu. O nome técnico (`clients:read`) fica no title.
+const RESOURCE_LABELS: Record<string, string> = {
+  proposals: "Propostas",
+  clients: "Clientes",
+  products: "Produtos",
+  suppliers: "Fornecedores",
+  operators: "Operadores",
+  users: "Usuários",
+  roles: "Perfis",
+}
+const RESOURCE_ORDER = Object.keys(RESOURCE_LABELS)
+const ACTION_LABELS: Record<string, string> = {
+  read: "Ver",
+  create: "Criar",
+  update: "Editar",
+  delete: "Excluir",
+  approve: "Aprovar",
+  reject: "Recusar",
+}
+const ACTION_ORDER = Object.keys(ACTION_LABELS)
+
+function orderOf(order: string[], key: string): number {
+  const index = order.indexOf(key)
+  return index === -1 ? order.length : index
+}
+
+function actionOf(scopeName: string): string {
+  return scopeName.slice(scopeName.indexOf(":") + 1)
+}
+
 function resourceOf(scopeName: string): string {
   const index = scopeName.indexOf(":")
   return index === -1 ? scopeName : scopeName.slice(0, index)
@@ -59,7 +89,14 @@ export function RoleForm({
       current.push(scope)
       groups.set(resource, current)
     }
-    return [...groups.entries()].sort(([a], [b]) => a.localeCompare(b))
+    for (const list of groups.values()) {
+      list.sort(
+        (a, b) => orderOf(ACTION_ORDER, actionOf(a.name)) - orderOf(ACTION_ORDER, actionOf(b.name)),
+      )
+    }
+    return [...groups.entries()].sort(
+      ([a], [b]) => orderOf(RESOURCE_ORDER, a) - orderOf(RESOURCE_ORDER, b) || a.localeCompare(b),
+    )
   }, [scopes])
 
   const toggleScope = (scopeId: string) => {
@@ -111,8 +148,8 @@ export function RoleForm({
         <div>
           <h2 className="text-sm font-semibold text-foreground">Permissões</h2>
           <p className="text-xs text-muted-foreground">
-            Cada permissão segue o formato <span className="font-mono">recurso:ação</span>. Usuários
-            com esta role herdam todos os scopes selecionados.
+            Marque o que este perfil pode fazer em cada área. Os usuários com este perfil recebem
+            todas as permissões marcadas.
           </p>
         </div>
 
@@ -122,13 +159,13 @@ export function RoleForm({
           <div className="space-y-5">
             {groupedScopes.map(([resource, resourceScopes]) => (
               <div key={resource} className="space-y-2">
-                <h3 className="font-mono text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-                  {resource}
+                <h3 className="text-xs font-semibold text-text-secondary">
+                  {RESOURCE_LABELS[resource] ?? resource}
                 </h3>
                 <div className="flex flex-wrap gap-1.5">
                   {resourceScopes.map((scope) => {
                     const selected = selectedScopeIds.includes(scope.id)
-                    const action = scope.name.slice(scope.name.indexOf(":") + 1)
+                    const action = actionOf(scope.name)
                     return (
                       <button
                         key={scope.id}
@@ -136,16 +173,18 @@ export function RoleForm({
                         disabled={scopesLocked}
                         aria-pressed={selected}
                         onClick={() => toggleScope(scope.id)}
-                        title={scope.description ?? undefined}
+                        title={scope.description ?? scope.name}
                         className={cn(
-                          "inline-flex h-7 items-center gap-1 rounded-md border px-2.5 font-mono text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50",
+                          "inline-flex h-8 items-center gap-1.5 rounded-md border px-3 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-60",
                           selected
-                            ? "border-border bg-muted text-foreground"
-                            : "border-border/60 text-muted-foreground hover:bg-muted/50 hover:text-foreground",
+                            ? "border-brand-primary bg-status-approved-bg text-text-primary"
+                            : "border-border-default text-text-secondary hover:bg-bg-subtle hover:text-text-primary",
                         )}
                       >
-                        {selected ? <CheckIcon className="size-3 text-success" /> : null}
-                        {action}
+                        {selected ? (
+                          <CheckIcon className="size-3.5 text-status-approved-fg" />
+                        ) : null}
+                        {ACTION_LABELS[action] ?? action}
                       </button>
                     )
                   })}
@@ -158,14 +197,14 @@ export function RoleForm({
 
       {scopesLocked ? (
         <p className="rounded-md border border-warning/25 bg-warning/5 px-3 py-2.5 text-sm text-warning">
-          Role protegida: nome e permissões não podem ser alterados para não comprometer o acesso
+          Perfil protegido: nome e permissões não podem ser alterados para não comprometer o acesso
           administrativo.
         </p>
       ) : null}
 
       {error ? <ErrorNote className="m-0">{error}</ErrorNote> : null}
 
-      <div className="flex items-center justify-end border-t border-border pt-4">
+      <div className="sticky bottom-0 z-10 -mx-4 flex border-t border-border bg-white px-4 py-3 sm:static sm:mx-0 sm:justify-end sm:bg-transparent sm:px-0 sm:pt-4 sm:pb-0 max-sm:[&>button]:h-11 max-sm:[&>button]:w-full">
         <Button type="submit" disabled={submitting}>
           {submitting ? "Salvando..." : submitLabel}
         </Button>

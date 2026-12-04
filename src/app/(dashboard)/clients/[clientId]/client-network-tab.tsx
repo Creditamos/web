@@ -7,8 +7,8 @@ import { DataTable, type DataTableColumn } from "@/components/data-table"
 import { EmptyState } from "@/components/empty-state"
 import { ErrorNote } from "@/components/error-note"
 import { StatusBadge } from "@/components/status-badge"
-import { type Client, useClients, useDeleteClient } from "@/features/clients"
-import { maskDocument, maskPhone } from "@/lib/format"
+import { type Client, useClientDependents, useDeleteClient } from "@/features/clients"
+import { formatPhoneIntl, maskDocument } from "@/lib/format"
 import { Can } from "@/lib/scopes"
 
 function getColumns(clientId: string): DataTableColumn<Client>[] {
@@ -80,7 +80,7 @@ function getColumns(clientId: string): DataTableColumn<Client>[] {
       key: "phone",
       header: "Telefone",
       sortValue: (client) => client.phone ?? "",
-      cell: (client) => <span className="text-sm">{maskPhone(client.phone)}</span>,
+      cell: (client) => <span className="text-sm">{formatPhoneIntl(client.phone)}</span>,
     },
     {
       key: "status",
@@ -97,16 +97,15 @@ function getColumns(clientId: string): DataTableColumn<Client>[] {
 
 export function ClientNetworkTab({ clientId }: { clientId: string }) {
   const router = useRouter()
-  const { data: clients, isLoading, error } = useClients()
+  const { data: dependents, isLoading, error } = useClientDependents(clientId)
   const deleteClient = useDeleteClient()
 
   if (error) {
     return <ErrorNote>Não foi possível carregar a rede: {error.message}</ErrorNote>
   }
 
-  // Dependentes: Qualquer cliente cujo headquarters seja o cliente atual OU cujo masterAgent seja o cliente atual
-  const network =
-    clients?.filter((c) => c.headquarters === clientId || c.masterAgent === clientId) ?? []
+  // Dependentes (clientes com este como matriz ou representante), filtrados pela API (P38).
+  const network = dependents ?? []
 
   if (!isLoading && network.length === 0) {
     return (

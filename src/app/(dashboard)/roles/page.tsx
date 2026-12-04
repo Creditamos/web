@@ -1,6 +1,6 @@
 "use client"
 
-import { KeyRoundIcon, SearchIcon, ShieldPlusIcon } from "lucide-react"
+import { KeyRoundIcon, SearchIcon } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/button"
 import { columnSortValues, DataTable, type DataTableColumn } from "@/components/data-table"
@@ -9,45 +9,48 @@ import { ErrorNote } from "@/components/error-note"
 import { PageHeader } from "@/components/page-header"
 import { Pagination } from "@/components/pagination"
 import { SearchInput } from "@/components/search-input"
+import { SectionTabs } from "@/components/section-tabs"
 import { StatusBadge } from "@/components/status-badge"
 import { TablePanel } from "@/components/table-panel"
 import { TableSkeleton } from "@/components/table-skeleton"
 import type { Role } from "@/features/roles"
 import { useDeleteRole, useRoles } from "@/features/roles"
-import { applyClientTable, useClientTableState } from "@/hooks/use-client-table.hook"
+import { applyClientTable } from "@/hooks/use-client-table.hook"
+import { useUrlTableState } from "@/hooks/use-url-table-state.hook"
 import { Can } from "@/lib/scopes"
 
+// Figma T16: Perfil ↑ · Descrição · Permissões · Usuários · Status · Ações.
 const columns: DataTableColumn<Role>[] = [
   {
     key: "name",
-    header: "Nome",
+    header: "Perfil",
     sortValue: (role) => role.name,
-    cell: (role) => (
-      <span className="font-mono text-sm font-medium text-foreground">{role.name}</span>
-    ),
+    cell: (role) => <span className="font-medium text-text-primary">{role.name}</span>,
   },
   {
     key: "description",
     header: "Descrição",
     sortValue: (role) => role.description ?? "",
-    cell: (role) => <span className="text-sm">{role.description ?? "—"}</span>,
+    className: "max-w-[300px]",
+    cell: (role) => (
+      <span className="block truncate text-text-secondary">{role.description ?? "—"}</span>
+    ),
   },
   {
     key: "scopes",
     header: "Permissões",
     sortValue: (role) => role.scopes.length,
     cell: (role) => (
-      <span className="text-sm tabular-nums">
-        {role.scopes.length} scope{role.scopes.length === 1 ? "" : "s"}
+      <span className="whitespace-nowrap text-text-secondary tabular-nums">
+        {role.scopes.length} {role.scopes.length === 1 ? "permissão" : "permissões"}
       </span>
     ),
   },
   {
     key: "userCount",
     header: "Usuários",
-    align: "right",
     sortValue: (role) => role.userCount,
-    cell: (role) => <span className="text-sm tabular-nums">{role.userCount}</span>,
+    cell: (role) => <span className="text-text-secondary tabular-nums">{role.userCount}</span>,
   },
   {
     key: "isActive",
@@ -55,7 +58,7 @@ const columns: DataTableColumn<Role>[] = [
     sortValue: (role) => (role.isActive ? "A" : "B"),
     cell: (role) => (
       <StatusBadge tone={role.isActive ? "success" : "muted"}>
-        {role.isActive ? "Ativa" : "Inativa"}
+        {role.isActive ? "Ativo" : "Inativo"}
       </StatusBadge>
     ),
   },
@@ -67,7 +70,7 @@ export default function RolesPage() {
   const router = useRouter()
   const { data: roles, isLoading, error } = useRoles()
   const deleteRole = useDeleteRole()
-  const { state, setSearch, toggleSort, setPage } = useClientTableState({ sortKey: "name" })
+  const { state, setSearch, toggleSort, setPage } = useUrlTableState({ sortKey: "name" })
 
   const items = roles ?? []
   const { rows, totalItems, totalPages, page, pageSize } = applyClientTable({
@@ -80,19 +83,17 @@ export default function RolesPage() {
   })
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-5">
       <PageHeader
-        title="Perfis & Permissões"
-        description="Roles de acesso e os scopes concedidos a cada uma."
+        title="Equipe & Acessos"
+        description="Perfis de acesso e as permissões concedidas a cada um."
         actions={
           <Can scope="roles:create">
-            <Button onClick={() => router.push("/roles/new")}>
-              <ShieldPlusIcon />
-              Nova role
-            </Button>
+            <Button onClick={() => router.push("/roles/new")}>+ Novo perfil</Button>
           </Can>
         }
       />
+      <SectionTabs section="team-access" />
 
       <TablePanel
         toolbar={
@@ -100,7 +101,7 @@ export default function RolesPage() {
             value={state.search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Buscar por nome ou descrição"
-            containerClassName="w-full max-w-72"
+            containerClassName="max-w-[380px]"
           />
         }
         footer={
@@ -116,18 +117,18 @@ export default function RolesPage() {
         {isLoading ? (
           <TableSkeleton />
         ) : error ? (
-          <ErrorNote>Não foi possível carregar as roles. {error.message}</ErrorNote>
+          <ErrorNote>Não foi possível carregar os perfis. {error.message}</ErrorNote>
         ) : items.length === 0 ? (
           <EmptyState
             icon={<KeyRoundIcon className="size-5" />}
-            title="Nenhuma role cadastrada"
-            description="As roles de acesso aparecerão aqui."
+            title="Nenhum perfil cadastrado"
+            description="Os perfis de acesso aparecerão aqui."
           />
         ) : rows.length === 0 ? (
           <EmptyState
             icon={<SearchIcon className="size-5" />}
             title="Nenhum resultado encontrado"
-            description={`Não encontramos roles para “${state.search}”.`}
+            description={`Não encontramos perfis para “${state.search}”.`}
           />
         ) : (
           <DataTable
@@ -139,7 +140,7 @@ export default function RolesPage() {
             onDelete={async (role) => {
               await deleteRole.mutateAsync(role.id)
             }}
-            canDelete={(role) => !PROTECTED_ROLES.has(role.name)}
+            canDelete={(role) => !PROTECTED_ROLES.has(role.name) && role.userCount === 0}
             deleteConfirmTitle={(role) => `Excluir perfil "${role.name}"?`}
             deleteConfirmDescription={(role) =>
               `O perfil de acesso "${role.name}" será excluído definitivamente.`

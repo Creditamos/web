@@ -7,67 +7,60 @@ import { Button } from "@/components/button"
 import { columnSortValues, DataTable, type DataTableColumn } from "@/components/data-table"
 import { EmptyState } from "@/components/empty-state"
 import { ErrorNote } from "@/components/error-note"
+import { FilterSelect } from "@/components/filter-select"
 import { PageHeader } from "@/components/page-header"
 import { Pagination } from "@/components/pagination"
 import { SearchInput } from "@/components/search-input"
+import { SectionTabs } from "@/components/section-tabs"
 import { TablePanel } from "@/components/table-panel"
 import { TableSkeleton } from "@/components/table-skeleton"
+import { Tag } from "@/components/tag"
 import { type CreditProduct, useDeleteProduct, useProducts } from "@/features/products"
-import { applyClientTable, useClientTableState } from "@/hooks/use-client-table.hook"
+import { applyClientTable } from "@/hooks/use-client-table.hook"
+import { useUrlFilter } from "@/hooks/use-url-filter.hook"
+import { useUrlTableState } from "@/hooks/use-url-table-state.hook"
 import { formatDate } from "@/lib/format"
 import { Can } from "@/lib/scopes"
 
+// Figma T10: Produto ↑ · Fornecedor · Classificação · Público · Criado em · Ações.
+function audienceLabel(product: CreditProduct): string {
+  const pj = product.clientTypes.includes("CORPORATE")
+  const pf = product.clientTypes.includes("INDIVIDUAL")
+  return pj && pf ? "PJ e PF" : pj ? "PJ" : "PF"
+}
+
 const columns: DataTableColumn<CreditProduct>[] = [
-  {
-    key: "code",
-    header: "Código",
-    sortValue: (product) => product.code,
-    cell: (product) => <span className="font-mono text-xs text-foreground">{product.code}</span>,
-  },
   {
     key: "name",
     header: "Produto",
     sortValue: (product) => product.name,
-    cell: (product) => <span className="font-medium text-foreground">{product.name}</span>,
+    cell: (product) => <span className="text-text-primary">{product.name}</span>,
   },
   {
     key: "supplier",
     header: "Fornecedor",
     sortValue: (product) => product.supplier ?? "",
-    cell: (product) => <span className="text-sm">{product.supplier ?? "—"}</span>,
+    cell: (product) => (
+      <span className="font-semibold text-brand-secondary">{product.supplier ?? "—"}</span>
+    ),
   },
   {
     key: "class",
     header: "Classificação",
     sortValue: (product) => product.class ?? "",
-    cell: (product) => (
-      <div className="flex flex-col">
-        <span className="text-sm">{product.class ?? "—"}</span>
-        {product.subclass ? (
-          <span className="text-xs text-muted-foreground">{product.subclass}</span>
-        ) : null}
-      </div>
-    ),
+    cell: (product) => (product.class ? <Tag>{product.class}</Tag> : <span>—</span>),
   },
   {
     key: "clientTypes",
     header: "Público",
-    sortValue: (product) => (product.clientTypes.includes("INDIVIDUAL") ? "A" : "B"),
-    cell: (product) => (
-      <span className="text-xs text-muted-foreground">
-        {product.clientTypes.includes("CORPORATE")
-          ? product.clientTypes.includes("INDIVIDUAL")
-            ? "PJ e PF"
-            : "PJ"
-          : "PF"}
-      </span>
-    ),
+    sortValue: (product) => audienceLabel(product),
+    cell: (product) => <Tag>{audienceLabel(product)}</Tag>,
   },
   {
     key: "createdAt",
     header: "Criado em",
     sortValue: (product) => product.createdAt,
-    cell: (product) => <span className="text-sm">{formatDate(product.createdAt)}</span>,
+    cell: (product) => <span className="text-text-secondary">{formatDate(product.createdAt)}</span>,
   },
 ]
 
@@ -75,9 +68,20 @@ export default function ProductsPage() {
   const router = useRouter()
   const { data: products, isLoading, error } = useProducts()
   const deleteProduct = useDeleteProduct()
-  const { state, setSearch, toggleSort, setPage } = useClientTableState({ sortKey: "name" })
+  const { state, setSearch, toggleSort, setPage } = useUrlTableState({ sortKey: "name" })
+  const [supplierFilter, setSupplierFilter] = useUrlFilter("fornecedor")
 
-  const items = products ?? []
+  // Filtro por ID do fornecedor (P26): nomes iguais não se misturam.
+  const supplierOptions = [
+    ...new Map(
+      (products ?? [])
+        .filter((p) => p.supplierId && p.supplier)
+        .map((p) => [p.supplierId as string, p.supplier as string]),
+    ),
+  ]
+    .map(([value, label]) => ({ value, label }))
+    .sort((a, b) => a.label.localeCompare(b.label, "pt-BR"))
+  const items = (products ?? []).filter((p) => !supplierFilter || p.supplierId === supplierFilter)
   const { rows, totalItems, totalPages, page, pageSize } = applyClientTable({
     items,
     state,
@@ -88,28 +92,36 @@ export default function ProductsPage() {
   })
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-5">
       <PageHeader
-        title="Produtos"
+        title="Produtos & Parceiros"
         description="Portfólio de produtos de crédito disponíveis nas propostas."
         actions={
           <Can scope="products:create">
-            <Button onClick={() => router.push("/products/new")}>
-              <PackagePlusIcon />
-              Cadastrar novo produto
-            </Button>
+            <Button onClick={() => router.push("/products/new")}>+ Novo produto</Button>
           </Can>
         }
       />
+      <SectionTabs section="products-partners" />
 
       <TablePanel
         toolbar={
-          <SearchInput
-            value={state.search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Buscar por código, nome ou fornecedor"
-            containerClassName="w-full max-w-72"
-          />
+          <>
+            <SearchInput
+              value={state.search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Buscar por código, nome ou fornecedor"
+              containerClassName="max-w-[380px]"
+            />
+            <FilterSelect
+              label="Fornecedor"
+              value={supplierFilter}
+              options={supplierOptions}
+              onValueChange={(value) => {
+                setSupplierFilter(value)
+              }}
+            />
+          </>
         }
         footer={
           <Pagination
@@ -153,7 +165,7 @@ export default function ProductsPage() {
             rows={rows}
             getRowId={(product) => product.id}
             onRowClick={(product) => router.push(`/products/${product.id}`)}
-            onEdit={(product) => router.push(`/products/${product.id}/edit`)}
+            onEdit={(product) => router.push(`/products/${product.id}`)}
             onDelete={async (product) => {
               await deleteProduct.mutateAsync(product.id)
             }}

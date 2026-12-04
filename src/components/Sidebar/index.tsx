@@ -9,19 +9,17 @@ import { SidebarUser } from "./sidebar-user"
 
 function SidebarLayout({ children }: { children: ReactNode }) {
   return (
-    <SidebarPrimitive.Provider>
-      <SidebarPrimitive>
+    // Figma só tem o desktop: sidebar fixa, sem modo recolhido (sem ícones); abaixo de 1024 px vira gaveta (P09).
+    <SidebarPrimitive.Provider collapsible={false}>
+      <SidebarPrimitive className="border-r-0">
         <SidebarPrimitive.Header className="p-0">
           <SidebarBrand />
         </SidebarPrimitive.Header>
-        <SidebarPrimitive.Content>
+        <SidebarPrimitive.Content className="gap-0">
           <SidebarNav />
         </SidebarPrimitive.Content>
-        <SidebarPrimitive.Footer>
-          <SidebarUser />
-        </SidebarPrimitive.Footer>
       </SidebarPrimitive>
-      <SidebarPrimitive.Inset>{children}</SidebarPrimitive.Inset>
+      <SidebarPrimitive.Inset className="bg-white">{children}</SidebarPrimitive.Inset>
     </SidebarPrimitive.Provider>
   )
 }

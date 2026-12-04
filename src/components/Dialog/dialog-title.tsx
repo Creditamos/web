@@ -9,7 +9,7 @@ export function DialogTitle({
 }: React.ComponentProps<typeof DialogPrimitive.Title>) {
   return (
     <DialogPrimitive.Title
-      className={cn("text-lg font-semibold leading-none tracking-tight", className)}
+      className={cn("text-xl leading-tight font-bold text-text-primary", className)}
       {...props}
     />
   )

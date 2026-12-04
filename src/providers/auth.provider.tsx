@@ -9,6 +9,8 @@ export interface AdminInfo {
   name: string
   roleNames: string[]
   lastLoginAt: string | null
+  /** URL da foto do usuário; `null` mostra as iniciais. */
+  avatarUrl: string | null
 }
 
 interface AuthContextValue {
@@ -16,6 +18,9 @@ interface AuthContextValue {
   loading: boolean
   logout: () => Promise<void>
   refresh: () => Promise<void>
+  /** Troca a foto do usuário logado (JPG, PNG ou WEBP, até 2 MB). */
+  uploadAvatar: (file: File) => Promise<void>
+  removeAvatar: () => Promise<void>
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
@@ -53,8 +58,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }): JSX.E
     await fetchMe()
   }, [fetchMe])
 
+  const uploadAvatar = useCallback(async (file: File) => {
+    const formData = new FormData()
+    formData.append("file", file)
+    const { data } = await api.post<AdminInfo>("/auth/me/avatar", formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    })
+    setAdmin(data)
+  }, [])
+
+  const removeAvatar = useCallback(async () => {
+    const { data } = await api.delete<AdminInfo>("/auth/me/avatar")
+    setAdmin(data)
+  }, [])
+
   return (
-    <AuthContext.Provider value={{ admin, loading, logout, refresh }}>
+    <AuthContext.Provider value={{ admin, loading, logout, refresh, uploadAvatar, removeAvatar }}>
       {children}
     </AuthContext.Provider>
   )

@@ -1,6 +1,6 @@
 "use client"
 
-import { SearchIcon, UserPlusIcon, UsersIcon } from "lucide-react"
+import { SearchIcon, UsersIcon } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/button"
 import { columnSortValues, DataTable, type DataTableColumn } from "@/components/data-table"
@@ -9,37 +9,45 @@ import { ErrorNote } from "@/components/error-note"
 import { PageHeader } from "@/components/page-header"
 import { Pagination } from "@/components/pagination"
 import { SearchInput } from "@/components/search-input"
+import { SectionTabs } from "@/components/section-tabs"
 import { StatusBadge } from "@/components/status-badge"
 import { TablePanel } from "@/components/table-panel"
 import { TableSkeleton } from "@/components/table-skeleton"
+import { Tag } from "@/components/tag"
 import type { User } from "@/features/users"
 import { useDeleteUser, useUsers } from "@/features/users"
-import { applyClientTable, useClientTableState } from "@/hooks/use-client-table.hook"
+import { applyClientTable } from "@/hooks/use-client-table.hook"
+import { useUrlTableState } from "@/hooks/use-url-table-state.hook"
 import { formatDate } from "@/lib/format"
 import { Can } from "@/lib/scopes"
 
+// Figma T15: Nome ↑ · E-mail · Perfil · Status · Último acesso · Ações.
 const columns: DataTableColumn<User>[] = [
   {
     key: "name",
     header: "Nome",
     sortValue: (user) => user.name,
-    cell: (user) => <span className="font-medium text-foreground">{user.name}</span>,
+    cell: (user) => <span className="font-medium text-text-primary">{user.name}</span>,
   },
   {
     key: "email",
     header: "E-mail",
     sortValue: (user) => user.email,
-    cell: (user) => <span className="text-sm text-muted-foreground">{user.email}</span>,
+    cell: (user) => <span className="text-text-secondary">{user.email}</span>,
   },
   {
     key: "roles",
-    header: "Perfis",
+    header: "Perfil",
     sortValue: (user) => user.roleNames.join(","),
     cell: (user) =>
       user.roleNames.length === 0 ? (
-        <span className="text-sm text-muted-foreground">—</span>
+        <span className="text-text-placeholder">—</span>
       ) : (
-        <span className="text-xs text-muted-foreground">{user.roleNames.join(" · ")}</span>
+        <div className="flex flex-wrap gap-1.5">
+          {user.roleNames.map((role) => (
+            <Tag key={role}>{role}</Tag>
+          ))}
+        </div>
       ),
   },
   {
@@ -57,7 +65,9 @@ const columns: DataTableColumn<User>[] = [
     header: "Último acesso",
     sortValue: (user) => user.lastLoginAt ?? "",
     cell: (user) => (
-      <span className="text-sm">{user.lastLoginAt ? formatDate(user.lastLoginAt) : "Nunca"}</span>
+      <span className="text-text-secondary">
+        {user.lastLoginAt ? formatDate(user.lastLoginAt) : "Nunca"}
+      </span>
     ),
   },
 ]
@@ -66,7 +76,7 @@ export default function UsersPage() {
   const router = useRouter()
   const { data: users, isLoading, error } = useUsers()
   const deleteUser = useDeleteUser()
-  const { state, setSearch, toggleSort, setPage } = useClientTableState({ sortKey: "name" })
+  const { state, setSearch, toggleSort, setPage } = useUrlTableState({ sortKey: "name" })
 
   const items = users ?? []
   const { rows, totalItems, totalPages, page, pageSize } = applyClientTable({
@@ -79,19 +89,17 @@ export default function UsersPage() {
   })
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-5">
       <PageHeader
-        title="Usuários"
+        title="Equipe & Acessos"
         description="Contas com acesso ao painel administrativo."
         actions={
           <Can scope="users:create">
-            <Button onClick={() => router.push("/users/new")}>
-              <UserPlusIcon />
-              Convidar usuário
-            </Button>
+            <Button onClick={() => router.push("/users/new")}>+ Convidar usuário</Button>
           </Can>
         }
       />
+      <SectionTabs section="team-access" />
 
       <TablePanel
         toolbar={
@@ -99,7 +107,7 @@ export default function UsersPage() {
             value={state.search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Buscar por nome, e-mail ou perfil"
-            containerClassName="w-full max-w-72"
+            containerClassName="max-w-[380px]"
           />
         }
         footer={

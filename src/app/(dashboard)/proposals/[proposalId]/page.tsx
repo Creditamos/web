@@ -33,7 +33,13 @@ import {
   useUpdateProposalOperator,
   useUpdateProposalStatus,
 } from "@/features/proposals"
-import { formatCurrency, formatDateTime, maskDocument, maskPhone, shortId } from "@/lib/format"
+import {
+  formatCurrency,
+  formatDateTime,
+  formatPhoneIntl,
+  maskDocument,
+  shortId,
+} from "@/lib/format"
 import { Can } from "@/lib/scopes"
 
 function confirmDescription(next: ProposalStatusEnum): string {
@@ -101,23 +107,16 @@ export default function ProposalDetailPage({
   return (
     <div className="space-y-6">
       <PageHeader
+        copyId={proposal.id}
         breadcrumb={<BackLink href="/proposals" label="Propostas" />}
         title={
           proposal.externalKey ?? <span className="font-mono">{shortId(proposal.id, 12)}</span>
         }
         description={`Criada em ${formatDateTime(proposal.createdAt)}`}
         actions={
-          <div className="flex items-center gap-3">
-            <StatusBadge tone={PROPOSAL_STATUS_TONES[proposal.status]}>
-              {PROPOSAL_STATUS_LABELS[proposal.status]}
-            </StatusBadge>
-            <Can scope="proposals:update">
-              <Button variant="outline" size="sm" onClick={() => setConfirmDelete(true)}>
-                <TrashIcon />
-                Excluir
-              </Button>
-            </Can>
-          </div>
+          <StatusBadge tone={PROPOSAL_STATUS_TONES[proposal.status]}>
+            {PROPOSAL_STATUS_LABELS[proposal.status]}
+          </StatusBadge>
         }
       />
 
@@ -146,7 +145,7 @@ export default function ProposalDetailPage({
               items={[
                 { label: "Cliente", value: proposal.client.name },
                 { label: "Documento", value: maskDocument(proposal.client.documentNumber ?? "") },
-                { label: "Telefone", value: maskPhone(proposal.client.phone ?? "") },
+                { label: "Telefone", value: formatPhoneIntl(proposal.client.phone) },
                 { label: "Produto", value: proposalProductName(proposal) },
                 { label: "Fornecedor", value: proposalSupplierName(proposal) ?? "—" },
                 { label: "Operador", value: proposalOperatorName(proposal) ?? "—" },
@@ -200,6 +199,29 @@ export default function ProposalDetailPage({
       </Card>
 
       <ProposalTimeline events={proposal.events ?? []} />
+
+      {/* P12: exclusão na Zona de perigo, como nas outras telas, e não ao lado do status. */}
+      <Can scope="proposals:update">
+        <Card>
+          <Card.Header>
+            <Card.Title className="text-destructive">Zona de perigo</Card.Title>
+          </Card.Header>
+          <Card.Content>
+            <p className="mb-4 text-sm text-muted-foreground">
+              Excluir apaga a proposta e o histórico dela. Para encerrar a proposta e manter o
+              registro, prefira cancelá-la no fluxo acima.
+            </p>
+            <Button
+              variant="destructive"
+              className="self-start"
+              onClick={() => setConfirmDelete(true)}
+            >
+              <TrashIcon />
+              Excluir proposta
+            </Button>
+          </Card.Content>
+        </Card>
+      </Can>
 
       <ConfirmDialog
         open={pendingTransition !== null}

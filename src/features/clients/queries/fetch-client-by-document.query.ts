@@ -13,5 +13,7 @@ export function useClientByDocument(doc: string): FetchClientByDocumentQueryResu
     queryKey: ["clients", "document", doc],
     queryFn: () => fetchClientByDocument(doc),
     enabled: !!doc,
+    // 404 = cliente não encontrado: não adianta tentar de novo.
+    retry: false,
   })
 }
