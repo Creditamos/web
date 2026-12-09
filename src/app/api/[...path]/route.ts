@@ -53,6 +53,11 @@ async function proxyHandler(req: NextRequest, ctx: ProxyContext): Promise<NextRe
 
   if (ct) responseHeaders.set("content-type", ct)
 
+  // Documentos dos contatos abrem com o nome original do arquivo.
+  const disposition = upstream.headers.get("content-disposition")
+
+  if (disposition) responseHeaders.set("content-disposition", disposition)
+
   const setCookies: string[] = upstream.headers.getSetCookie?.() ?? []
 
   for (const sc of setCookies) {
