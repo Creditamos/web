@@ -19,7 +19,7 @@ import { useDeleteUser, useUsers } from "@/features/users"
 import { applyClientTable } from "@/hooks/use-client-table.hook"
 import { useUrlTableState } from "@/hooks/use-url-table-state.hook"
 import { formatDate } from "@/lib/format"
-import { Can } from "@/lib/scopes"
+import { Can, useHasScope } from "@/lib/scopes"
 
 // Figma T15: Nome ↑ · E-mail · Perfil · Status · Último acesso · Ações.
 const columns: DataTableColumn<User>[] = [
@@ -74,6 +74,7 @@ const columns: DataTableColumn<User>[] = [
 
 export default function UsersPage() {
   const router = useRouter()
+  const canDelete = useHasScope()("users:delete")
   const { data: users, isLoading, error } = useUsers()
   const deleteUser = useDeleteUser()
   const { state, setSearch, toggleSort, setPage } = useUrlTableState({ sortKey: "name" })
@@ -143,9 +144,13 @@ export default function UsersPage() {
             getRowId={(user) => user.id}
             onRowClick={(user) => router.push(`/users/${user.id}`)}
             onEdit={(user) => router.push(`/users/${user.id}`)}
-            onDelete={async (user) => {
-              await deleteUser.mutateAsync(user.id)
-            }}
+            onDelete={
+              canDelete
+                ? async (user) => {
+                    await deleteUser.mutateAsync(user.id)
+                  }
+                : undefined
+            }
             deleteConfirmTitle={(user) => `Excluir usuário "${user.name}"?`}
             deleteConfirmDescription={(user) =>
               `O usuário ${user.name} (${user.email}) será excluído.`

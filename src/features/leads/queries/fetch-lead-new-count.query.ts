@@ -6,8 +6,9 @@ function fetchLeadNewCount(): Promise<number> {
 }
 
 /** Contatos do site ainda não atendidos, para o aviso no menu. */
-export function useLeadNewCount(): UseQueryResult<number, Error> {
+export function useLeadNewCount(enabled = true): UseQueryResult<number, Error> {
   return useQuery({
+    enabled,
     queryKey: ["leads", "new-count"],
     queryFn: fetchLeadNewCount,
     refetchInterval: 60_000,

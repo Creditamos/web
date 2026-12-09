@@ -19,6 +19,7 @@ import {
   useUpdateLead,
 } from "@/features/leads"
 import { formatDateTime, maskDocument, maskPhone } from "@/lib/format"
+import { Can } from "@/lib/scopes"
 
 interface LeadDialogProps {
   lead: Lead | null
@@ -198,9 +199,11 @@ export function LeadDialog({ lead, onClose }: LeadDialogProps) {
                     Salvo
                   </span>
                 ) : null}
-                <Button type="submit" disabled={!changed || update.isPending}>
-                  {update.isPending ? "Salvando..." : "Salvar atendimento"}
-                </Button>
+                <Can scope="leads:update">
+                  <Button type="submit" disabled={!changed || update.isPending}>
+                    {update.isPending ? "Salvando..." : "Salvar atendimento"}
+                  </Button>
+                </Can>
               </div>
             </div>
           </form>

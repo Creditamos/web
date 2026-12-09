@@ -17,7 +17,7 @@ import type { Role } from "@/features/roles"
 import { useDeleteRole, useRoles } from "@/features/roles"
 import { applyClientTable } from "@/hooks/use-client-table.hook"
 import { useUrlTableState } from "@/hooks/use-url-table-state.hook"
-import { Can } from "@/lib/scopes"
+import { Can, useHasScope } from "@/lib/scopes"
 
 // Figma T16: Perfil ↑ · Descrição · Permissões · Usuários · Status · Ações.
 const columns: DataTableColumn<Role>[] = [
@@ -68,6 +68,7 @@ const PROTECTED_ROLES = new Set(["SUPER_ADMIN"])
 
 export default function RolesPage() {
   const router = useRouter()
+  const canDelete = useHasScope()("roles:delete")
   const { data: roles, isLoading, error } = useRoles()
   const deleteRole = useDeleteRole()
   const { state, setSearch, toggleSort, setPage } = useUrlTableState({ sortKey: "name" })
@@ -137,9 +138,13 @@ export default function RolesPage() {
             getRowId={(role) => role.id}
             onRowClick={(role) => router.push(`/roles/${role.id}`)}
             onEdit={(role) => router.push(`/roles/${role.id}`)}
-            onDelete={async (role) => {
-              await deleteRole.mutateAsync(role.id)
-            }}
+            onDelete={
+              canDelete
+                ? async (role) => {
+                    await deleteRole.mutateAsync(role.id)
+                  }
+                : undefined
+            }
             canDelete={(role) => !PROTECTED_ROLES.has(role.name) && role.userCount === 0}
             deleteConfirmTitle={(role) => `Excluir perfil "${role.name}"?`}
             deleteConfirmDescription={(role) =>

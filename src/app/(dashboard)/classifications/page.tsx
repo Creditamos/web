@@ -34,9 +34,11 @@ export default function ClassificationsPage() {
           title="Classificações"
           description="Classes e grupos usados para segmentar os clientes na carteira."
           actions={
-            <Button onClick={() => setCreating(true)}>
-              {tab === "class" ? "+ Nova classe" : "+ Novo grupo"}
-            </Button>
+            <Can scope="clients:update">
+              <Button onClick={() => setCreating(true)}>
+                {tab === "class" ? "+ Nova classe" : "+ Novo grupo"}
+              </Button>
+            </Can>
           }
         />
         <PageTabs

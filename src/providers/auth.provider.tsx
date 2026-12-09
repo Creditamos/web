@@ -8,6 +8,8 @@ export interface AdminInfo {
   email: string
   name: string
   roleNames: string[]
+  /** Permissões efetivas (`recurso:ação`) das roles ativas do usuário. */
+  scopes: string[]
   lastLoginAt: string | null
   /** URL da foto do usuário; `null` mostra as iniciais. */
   avatarUrl: string | null

@@ -26,6 +26,7 @@ import {
   useRecentProposals,
 } from "@/features/proposals"
 import { formatCurrency, formatDateTime } from "@/lib/format"
+import { useHasScope } from "@/lib/scopes"
 
 const RECENT_LIMIT = 6
 
@@ -103,11 +104,18 @@ function plural(count: number, singular: string, pluralForm: string): string {
 
 export default function DashboardPage(): JSX.Element {
   const router = useRouter()
+  const has = useHasScope()
+  const canManageWhatsapp = has("whatsapp:manage")
+  const canReadProposals = has("proposals:read")
   const [tab, setTab] = useState("all")
   const tabStatus = RECENT_TABS.find((item) => item.value === tab)?.statuses?.join(",")
   // P18: totais calculados no banco e só as 6 propostas recentes, em vez das listas inteiras.
   const { data: summary, isLoading: summaryLoading } = useDashboardSummary()
-  const { data: recent, isLoading: proposalsLoading } = useRecentProposals(RECENT_LIMIT, tabStatus)
+  const { data: recent, isLoading: proposalsLoading } = useRecentProposals(
+    RECENT_LIMIT,
+    tabStatus,
+    canReadProposals,
+  )
   const [connectOpen, setConnectOpen] = useState(false)
   const [manageOpen, setManageOpen] = useState(false)
   const [toastMessage, setToastMessage] = useState<string | null>(null)
@@ -151,50 +159,52 @@ export default function DashboardPage(): JSX.Element {
 
       <WhatsappStatusBar
         className="mt-10"
-        onConnect={() => setConnectOpen(true)}
-        onManage={() => setManageOpen(true)}
+        onConnect={canManageWhatsapp ? () => setConnectOpen(true) : undefined}
+        onManage={canManageWhatsapp ? () => setManageOpen(true) : undefined}
       />
 
-      <TablePanel className="mt-10 pt-[29px]">
-        <div className="flex items-center justify-between gap-4">
-          <h2 className="text-base leading-5 font-semibold text-text-primary">
-            Propostas recentes
-          </h2>
-          <Link
-            href="/proposals"
-            className="inline-flex items-center gap-1 text-sm font-medium text-brand-primary hover:underline"
-          >
-            Ver todas
-            <ArrowRightIcon className="size-3.5" />
-          </Link>
-        </div>
-        <PageTabs
-          variant="inline"
-          aria-label="Filtrar propostas recentes"
-          className="mt-[3px] mb-0.5"
-          items={RECENT_TABS.map(({ value, label }) => ({ value, label }))}
-          value={tab}
-          onValueChange={setTab}
-        />
+      {canReadProposals ? (
+        <TablePanel className="mt-10 pt-[29px]">
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="text-base leading-5 font-semibold text-text-primary">
+              Propostas recentes
+            </h2>
+            <Link
+              href="/proposals"
+              className="inline-flex items-center gap-1 text-sm font-medium text-brand-primary hover:underline"
+            >
+              Ver todas
+              <ArrowRightIcon className="size-3.5" />
+            </Link>
+          </div>
+          <PageTabs
+            variant="inline"
+            aria-label="Filtrar propostas recentes"
+            className="mt-[3px] mb-0.5"
+            items={RECENT_TABS.map(({ value, label }) => ({ value, label }))}
+            value={tab}
+            onValueChange={setTab}
+          />
 
-        {proposalsLoading ? (
-          <TableSkeleton rows={RECENT_LIMIT} />
-        ) : recentProposals.length === 0 ? (
-          <EmptyState
-            icon={<FileTextIcon className="size-5" />}
-            title="Nenhuma proposta encontrada"
-            description="As propostas enviadas pelos clientes aparecerão aqui."
-          />
-        ) : (
-          <DataTable
-            columns={recentProposalColumns}
-            rows={recentProposals}
-            getRowId={(proposal) => proposal.id}
-            onRowClick={(proposal) => router.push(`/proposals/${proposal.id}`)}
-            hideActions
-          />
-        )}
-      </TablePanel>
+          {proposalsLoading ? (
+            <TableSkeleton rows={RECENT_LIMIT} />
+          ) : recentProposals.length === 0 ? (
+            <EmptyState
+              icon={<FileTextIcon className="size-5" />}
+              title="Nenhuma proposta encontrada"
+              description="As propostas enviadas pelos clientes aparecerão aqui."
+            />
+          ) : (
+            <DataTable
+              columns={recentProposalColumns}
+              rows={recentProposals}
+              getRowId={(proposal) => proposal.id}
+              onRowClick={(proposal) => router.push(`/proposals/${proposal.id}`)}
+              hideActions
+            />
+          )}
+        </TablePanel>
+      ) : null}
 
       <WhatsappConnectDialog
         open={connectOpen}

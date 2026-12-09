@@ -10,7 +10,6 @@ import {
   XIcon,
 } from "lucide-react"
 import { useState } from "react"
-
 import { Button } from "@/components/button"
 import { ConfirmDialog } from "@/components/confirm-dialog"
 import { EmptyState } from "@/components/empty-state"
@@ -25,6 +24,7 @@ import {
   useDeleteClassification,
   useUpdateClassification,
 } from "@/features/clients"
+import { Can, useHasScope } from "@/lib/scopes"
 
 type PersonType = "INDIVIDUAL" | "CORPORATE"
 type ParentKind = "class" | "group"
@@ -138,6 +138,9 @@ function RowActions({
   onDelete: () => void
   className?: string
 }) {
+  // P41: editar e excluir classificações exige clients:update.
+  const canEdit = useHasScope()("clients:update")
+  if (!canEdit) return null
   return (
     <div className={cn("flex items-center gap-1", className)}>
       <Button
@@ -366,13 +369,15 @@ function AccordionNode({
                 }
               />
             ) : (
-              <button
-                type="button"
-                onClick={() => setCreating(true)}
-                className="text-sm font-semibold text-brand-secondary underline underline-offset-2"
-              >
-                {child.create}
-              </button>
+              <Can scope="clients:update">
+                <button
+                  type="button"
+                  onClick={() => setCreating(true)}
+                  className="text-sm font-semibold text-brand-secondary underline underline-offset-2"
+                >
+                  {child.create}
+                </button>
+              </Can>
             )}
           </div>
         </div>

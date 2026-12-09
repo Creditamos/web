@@ -232,7 +232,7 @@ export default function ProposalDetailPage({
       <ProposalTimeline events={proposal.events ?? []} />
 
       {/* P12: exclusão na Zona de perigo, como nas outras telas, e não ao lado do status. */}
-      <Can scope="proposals:update">
+      <Can scope="proposals:delete">
         <Card>
           <Card.Header>
             <Card.Title className="text-destructive">Zona de perigo</Card.Title>

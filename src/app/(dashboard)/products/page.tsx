@@ -20,7 +20,7 @@ import { applyClientTable } from "@/hooks/use-client-table.hook"
 import { useUrlFilter } from "@/hooks/use-url-filter.hook"
 import { useUrlTableState } from "@/hooks/use-url-table-state.hook"
 import { formatDate } from "@/lib/format"
-import { Can } from "@/lib/scopes"
+import { Can, useHasScope } from "@/lib/scopes"
 
 // Figma T10: Produto ↑ · Fornecedor · Classificação · Público · Criado em · Ações.
 function audienceLabel(product: CreditProduct): string {
@@ -66,6 +66,7 @@ const columns: DataTableColumn<CreditProduct>[] = [
 
 export default function ProductsPage() {
   const router = useRouter()
+  const canDelete = useHasScope()("products:delete")
   const { data: products, isLoading, error } = useProducts()
   const deleteProduct = useDeleteProduct()
   const { state, setSearch, toggleSort, setPage } = useUrlTableState({ sortKey: "name" })
@@ -166,9 +167,13 @@ export default function ProductsPage() {
             getRowId={(product) => product.id}
             onRowClick={(product) => router.push(`/products/${product.id}`)}
             onEdit={(product) => router.push(`/products/${product.id}`)}
-            onDelete={async (product) => {
-              await deleteProduct.mutateAsync(product.id)
-            }}
+            onDelete={
+              canDelete
+                ? async (product) => {
+                    await deleteProduct.mutateAsync(product.id)
+                  }
+                : undefined
+            }
             deleteConfirmTitle={(product) => `Desativar produto "${product.name}"?`}
             deleteConfirmDescription={(product) =>
               `O produto "${product.name}" (${product.code}) deixará de estar ativo nas propostas.`

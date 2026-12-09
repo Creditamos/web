@@ -20,7 +20,7 @@ import { applyClientTable } from "@/hooks/use-client-table.hook"
 import { useUrlFilter } from "@/hooks/use-url-filter.hook"
 import { useUrlTableState } from "@/hooks/use-url-table-state.hook"
 import { formatDate } from "@/lib/format"
-import { Can } from "@/lib/scopes"
+import { Can, useHasScope } from "@/lib/scopes"
 
 /** P22: qualquer pendência deixa o cadastro incompleto. A regra fica na API (`pendingItems`). */
 function pendingSummary(client: Client): string {
@@ -105,6 +105,7 @@ const columns: DataTableColumn<Client>[] = [
 
 export default function ClientsPage() {
   const router = useRouter()
+  const canDelete = useHasScope()("clients:delete")
   const { data: clients, isLoading, error } = useClients()
   const deleteClient = useDeleteClient()
   const { state, setSearch, toggleSort, setPage } = useUrlTableState({ sortKey: "name" })
@@ -206,9 +207,13 @@ export default function ClientsPage() {
             getRowId={(client) => client.id}
             onRowClick={(client) => router.push(`/clients/${client.id}`)}
             onEdit={(client) => router.push(`/clients/${client.id}`)}
-            onDelete={async (client) => {
-              await deleteClient.mutateAsync(client.id)
-            }}
+            onDelete={
+              canDelete
+                ? async (client) => {
+                    await deleteClient.mutateAsync(client.id)
+                  }
+                : undefined
+            }
             deleteConfirmTitle={(client) => `Excluir cliente "${client.name}"?`}
             deleteConfirmDescription={(client) =>
               `O cliente ${client.name} (${client.code}) será excluído definitivamente.`

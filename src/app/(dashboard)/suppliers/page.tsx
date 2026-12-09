@@ -18,7 +18,7 @@ import { useDeleteSupplier, useSuppliers } from "@/features/suppliers"
 import { applyClientTable } from "@/hooks/use-client-table.hook"
 import { useUrlTableState } from "@/hooks/use-url-table-state.hook"
 import { formatDate } from "@/lib/format"
-import { Can } from "@/lib/scopes"
+import { Can, useHasScope } from "@/lib/scopes"
 
 // Figma T11: Fornecedor ↑ ("código · nome") · Status · Criado em · Ações.
 const columns: DataTableColumn<Supplier>[] = [
@@ -54,6 +54,7 @@ const columns: DataTableColumn<Supplier>[] = [
 
 export default function SuppliersPage() {
   const router = useRouter()
+  const canDelete = useHasScope()("suppliers:delete")
   const { data: suppliers, isLoading, error } = useSuppliers()
   const deleteSupplier = useDeleteSupplier()
   const { state, setSearch, toggleSort, setPage } = useUrlTableState({ sortKey: "name" })
@@ -129,9 +130,13 @@ export default function SuppliersPage() {
             getRowId={(supplier) => supplier.id}
             onRowClick={(supplier) => router.push(`/suppliers/${supplier.id}`)}
             onEdit={(supplier) => router.push(`/suppliers/${supplier.id}`)}
-            onDelete={async (supplier) => {
-              await deleteSupplier.mutateAsync(supplier.id)
-            }}
+            onDelete={
+              canDelete
+                ? async (supplier) => {
+                    await deleteSupplier.mutateAsync(supplier.id)
+                  }
+                : undefined
+            }
             deleteConfirmTitle={(supplier) => `Excluir fornecedor "${supplier.name}"?`}
             deleteConfirmDescription={(supplier) =>
               `O fornecedor ${supplier.name} (${supplier.code}) deixará de aparecer nas listas.`

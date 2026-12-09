@@ -6,9 +6,12 @@ import { usePathname } from "next/navigation"
 
 import { Sidebar as SidebarPrimitive } from "@/components/SidebarPrimitives"
 import { useLeadNewCount } from "@/features/leads"
+import { routeScopes } from "@/lib/route-scopes"
+import { useHasScope } from "@/lib/scopes"
 
 interface NavLink {
-  href: string
+  /** Destinos possíveis, em ordem: o link leva ao primeiro que o usuário pode abrir. */
+  hrefs: string[]
   label: string
   prefixes: string[]
   /** Mostra quantos contatos do site ainda não foram atendidos. */
@@ -24,30 +27,56 @@ function matches(pathname: string, prefixes: string[]): boolean {
 // Figma: Painel Creditamos › Sidebar — dois grupos separados por uma linha divisória.
 const groups: NavLink[][] = [
   [
-    { href: "/", label: "Painel", prefixes: ["/"] },
-    { href: "/proposals", label: "Propostas", prefixes: ["/proposals"] },
-    { href: "/clients", label: "Clientes", prefixes: ["/clients"] },
-    { href: "/leads", label: "Contatos", prefixes: ["/leads"], badge: "leads" },
+    { hrefs: ["/"], label: "Painel", prefixes: ["/"] },
+    { hrefs: ["/proposals"], label: "Propostas", prefixes: ["/proposals"] },
+    { hrefs: ["/clients"], label: "Clientes", prefixes: ["/clients"] },
+    { hrefs: ["/leads"], label: "Contatos", prefixes: ["/leads"], badge: "leads" },
   ],
   [
     {
-      href: "/products",
+      hrefs: ["/products", "/suppliers", "/operators"],
       label: "Produtos & Parceiros",
       prefixes: ["/products", "/suppliers", "/operators"],
     },
-    { href: "/classifications", label: "Classificações", prefixes: ["/classifications"] },
-    { href: "/users", label: "Equipe & Acessos", prefixes: ["/users", "/roles"] },
+    { hrefs: ["/classifications"], label: "Classificações", prefixes: ["/classifications"] },
+    { hrefs: ["/users", "/roles"], label: "Equipe & Acessos", prefixes: ["/users", "/roles"] },
   ],
 ]
+
+/** P41: primeiro destino do item que o usuário pode abrir (ou `null`, e o item some). */
+function useAllowedHref(): (link: NavLink) => string | null {
+  const has = useHasScope()
+  return (link) => link.hrefs.find((href) => has(...routeScopes(href))) ?? null
+}
+
+/** Primeira tela do menu que o usuário pode abrir (destino quando o Painel é negado). */
+export function useFirstAllowedHref(): string | null {
+  const allowedHref = useAllowedHref()
+  for (const link of groups.flat()) {
+    const href = allowedHref(link)
+    if (href) return href
+  }
+  return null
+}
 
 export function SidebarNav() {
   const pathname = usePathname()
   const { isMobile, setOpenMobile } = SidebarPrimitive.useSidebar()
-  const { data: newLeads } = useLeadNewCount()
+  const has = useHasScope()
+  const allowedHref = useAllowedHref()
+  const { data: newLeads } = useLeadNewCount(has("leads:read"))
+  const visibleGroups = groups
+    .map((links) =>
+      links.flatMap((link) => {
+        const href = allowedHref(link)
+        return href ? [{ ...link, href }] : []
+      }),
+    )
+    .filter((links) => links.length > 0)
 
   return (
     <nav className="flex flex-col">
-      {groups.map((links, index) => (
+      {visibleGroups.map((links, index) => (
         <div key={links[0].href}>
           {index > 0 ? <div className="my-[26px] h-px bg-sidebar-border" /> : null}
           <SidebarPrimitive.Menu className="gap-[2px] pr-[53px]">
