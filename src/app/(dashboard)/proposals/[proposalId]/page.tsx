@@ -198,6 +198,37 @@ export default function ProposalDetailPage({
         </Card.Content>
       </Card>
 
+      {proposal.acceptedAt ? (
+        <Card>
+          <Card.Header>
+            <div>
+              <Card.Title>Aceite do cliente</Card.Title>
+              <Card.Description>
+                Autorização e assinatura feitas pelo cliente na página de aceite.
+              </Card.Description>
+            </div>
+          </Card.Header>
+          <Card.Content className="flex flex-col gap-4">
+            <DetailList
+              items={[{ label: "Aceito em", value: formatDateTime(proposal.acceptedAt) }]}
+            />
+            {proposal.acceptanceSignatureKey ? (
+              <div className="flex h-40 max-w-md items-center justify-center rounded-lg border border-border bg-muted/40 p-3">
+                <img
+                  alt={`Assinatura de ${proposal.client.name}`}
+                  className="max-h-full max-w-full object-contain"
+                  src={`/api/proposals/${proposal.id}/acceptance-signature`}
+                />
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                Aceite registrado antes da assinatura eletrônica.
+              </p>
+            )}
+          </Card.Content>
+        </Card>
+      ) : null}
+
       <ProposalTimeline events={proposal.events ?? []} />
 
       {/* P12: exclusão na Zona de perigo, como nas outras telas, e não ao lado do status. */}
