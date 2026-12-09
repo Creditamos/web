@@ -48,7 +48,7 @@ const recentProposalColumns: DataTableColumn<CreditProposal>[] = [
   {
     key: "code",
     header: "Proposta",
-    cell: (p) => <span className="text-text-primary">{proposalCode(p, 6)}</span>,
+    cell: (p) => <span className="text-text-primary">{proposalCode(p)}</span>,
   },
   {
     key: "client",

@@ -29,6 +29,7 @@ import {
   type CreditProposal,
   PROPOSAL_STATUS_LABELS,
   PROPOSAL_STATUS_TONES,
+  proposalCode,
   proposalProductName,
   useClientProposals,
 } from "@/features/proposals"
@@ -38,7 +39,6 @@ import {
   formatDateTime,
   formatPhoneIntl,
   maskDocument,
-  shortId,
 } from "@/lib/format"
 import { Can } from "@/lib/scopes"
 
@@ -75,7 +75,7 @@ const proposalColumns: DataTableColumn<CreditProposal>[] = [
     key: "externalKey",
     header: "Proposta",
     sortValue: (p) => p.externalKey ?? p.id,
-    cell: (p) => <span className="font-mono text-xs">{p.externalKey ?? shortId(p.id)}</span>,
+    cell: (p) => <span className="text-text-primary">{proposalCode(p)}</span>,
   },
   {
     key: "product",

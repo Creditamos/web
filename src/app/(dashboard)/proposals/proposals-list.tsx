@@ -133,6 +133,7 @@ export function ProposalsList({ initialNewOpen = false }: ProposalsListProps) {
     state,
     searchText: (proposal) =>
       [
+        proposalCode(proposal),
         proposal.externalKey ?? "",
         proposal.id,
         proposal.client.name,

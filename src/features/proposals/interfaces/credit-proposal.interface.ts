@@ -82,6 +82,8 @@ export interface ProposalOperator {
 
 export interface CreditProposal {
   id: string
+  /** P48: número curto e único da proposta (sequência do banco). */
+  code?: number | null
   client: ProposalClient
   product?: ProposalProduct | null
   supplier?: string | ProposalNameRef | null
@@ -149,10 +151,14 @@ export function proposalOperatorName(proposal: Pick<CreditProposal, "operator">)
   return proposal.operator?.fullName ?? null
 }
 
-/** Código exibido da proposta (Figma: "#01A147FE"). `length` = quantidade de caracteres. */
+/**
+ * Código exibido da proposta: o número sequencial (P48), como "#0012". Sem ele
+ * (resposta antiga), cai na chave do banco ou no começo do ID.
+ */
 export function proposalCode(
-  proposal: Pick<CreditProposal, "externalKey" | "id">,
+  proposal: Pick<CreditProposal, "externalKey" | "id"> & { code?: number | null },
   length = 8,
 ): string {
+  if (proposal.code != null) return `#${String(proposal.code).padStart(4, "0")}`
   return `#${(proposal.externalKey ?? proposal.id).replace(/^#/, "").slice(0, length).toUpperCase()}`
 }

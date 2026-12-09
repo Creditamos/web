@@ -22,6 +22,7 @@ import {
   PROPOSAL_TRANSITIONS,
   type ProposalEvent,
   type ProposalStatusEnum,
+  proposalCode,
   proposalEventLabel,
   proposalEventSummary,
   proposalOperatorName,
@@ -33,13 +34,7 @@ import {
   useUpdateProposalOperator,
   useUpdateProposalStatus,
 } from "@/features/proposals"
-import {
-  formatCurrency,
-  formatDateTime,
-  formatPhoneIntl,
-  maskDocument,
-  shortId,
-} from "@/lib/format"
+import { formatCurrency, formatDateTime, formatPhoneIntl, maskDocument } from "@/lib/format"
 import { Can } from "@/lib/scopes"
 
 function confirmDescription(next: ProposalStatusEnum): string {
@@ -109,10 +104,10 @@ export default function ProposalDetailPage({
       <PageHeader
         copyId={proposal.id}
         breadcrumb={<BackLink href="/proposals" label="Propostas" />}
-        title={
-          proposal.externalKey ?? <span className="font-mono">{shortId(proposal.id, 12)}</span>
-        }
-        description={`Criada em ${formatDateTime(proposal.createdAt)}`}
+        title={`Proposta ${proposalCode(proposal)}`}
+        description={`Criada em ${formatDateTime(proposal.createdAt)}${
+          proposal.externalKey ? ` · Chave no banco: ${proposal.externalKey}` : ""
+        }`}
         actions={
           <StatusBadge tone={PROPOSAL_STATUS_TONES[proposal.status]}>
             {PROPOSAL_STATUS_LABELS[proposal.status]}
