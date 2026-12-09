@@ -1,6 +1,5 @@
 "use client"
 
-import { isAxiosError } from "axios"
 import { useRouter } from "next/navigation"
 import { type ReactNode, useEffect, useState } from "react"
 
@@ -20,6 +19,7 @@ import {
 import { useOperators } from "@/features/operators"
 import { useProducts } from "@/features/products"
 import { useCreateProposal } from "@/features/proposals"
+import { ApiError } from "@/lib/axios"
 
 // ---------- máscaras ----------
 
@@ -137,7 +137,7 @@ export function NewProposalDialog({ open, onOpenChange }: NewProposalDialogProps
   const personType = docDigits.length === 14 ? "CORPORATE" : "INDIVIDUAL"
 
   const lookupNotFound =
-    lookup.isError && isAxiosError(lookup.error) && lookup.error.response?.status === 404
+    lookup.isError && lookup.error instanceof ApiError && lookup.error.status === 404
   const lookupFailed = lookup.isError && !lookupNotFound
   const lookupState: LookupState = !lookupDoc
     ? "idle"

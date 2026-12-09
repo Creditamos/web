@@ -18,9 +18,21 @@ export const api: AxiosInstance = axios.create({
   headers: { "Content-Type": "application/json" },
 })
 
+function toApiError(error: AxiosError<{ message?: string | string[] }>): ApiError {
+  const status = error.response?.status ?? 0
+  const raw = error.response?.data?.message
+  const message =
+    (Array.isArray(raw) ? raw.join(" ") : raw) ||
+    (status === 0
+      ? "Não foi possível falar com o servidor. Verifique a conexão."
+      : error.message) ||
+    "Erro na API"
+  return new ApiError(status, message, error.response?.data)
+}
+
 api.interceptors.response.use(
   (response) => response,
-  (error: AxiosError<{ message?: string }>) => {
+  (error: AxiosError<{ message?: string | string[] }>) => {
     if (error.response?.status === 401 && typeof window !== "undefined") {
       const pathname = window.location.pathname
       const onLoginPage = pathname.endsWith("/login")
@@ -28,12 +40,9 @@ api.interceptors.response.use(
         const next = !pathname.startsWith("/api") ? `?next=${encodeURIComponent(pathname)}` : ""
         window.location.href = `/login${next}`
       }
-      return Promise.reject(error)
     }
 
-    const status = error.response?.status ?? 0
-    const message = error.response?.data?.message ?? error.message ?? "Erro na API"
-    const body = error.response?.data
-    return Promise.reject(new ApiError(status, message, body))
+    // P47: sempre ApiError (inclusive no 401), para as telas tratarem o status.
+    return Promise.reject(toApiError(error))
   },
 )
