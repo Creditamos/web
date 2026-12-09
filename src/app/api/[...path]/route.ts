@@ -65,4 +65,10 @@ async function proxyHandler(req: NextRequest, ctx: ProxyContext): Promise<NextRe
   })
 }
 
-export { proxyHandler as GET, proxyHandler as POST, proxyHandler as PUT, proxyHandler as DELETE }
+export {
+  proxyHandler as GET,
+  proxyHandler as POST,
+  proxyHandler as PUT,
+  proxyHandler as PATCH,
+  proxyHandler as DELETE,
+}

@@ -5,11 +5,14 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 
 import { Sidebar as SidebarPrimitive } from "@/components/SidebarPrimitives"
+import { useLeadNewCount } from "@/features/leads"
 
 interface NavLink {
   href: string
   label: string
   prefixes: string[]
+  /** Mostra quantos contatos do site ainda não foram atendidos. */
+  badge?: "leads"
 }
 
 function matches(pathname: string, prefixes: string[]): boolean {
@@ -24,6 +27,7 @@ const groups: NavLink[][] = [
     { href: "/", label: "Painel", prefixes: ["/"] },
     { href: "/proposals", label: "Propostas", prefixes: ["/proposals"] },
     { href: "/clients", label: "Clientes", prefixes: ["/clients"] },
+    { href: "/leads", label: "Contatos", prefixes: ["/leads"], badge: "leads" },
   ],
   [
     {
@@ -39,6 +43,7 @@ const groups: NavLink[][] = [
 export function SidebarNav() {
   const pathname = usePathname()
   const { isMobile, setOpenMobile } = SidebarPrimitive.useSidebar()
+  const { data: newLeads } = useLeadNewCount()
 
   return (
     <nav className="flex flex-col">
@@ -46,7 +51,7 @@ export function SidebarNav() {
         <div key={links[0].href}>
           {index > 0 ? <div className="my-[26px] h-px bg-sidebar-border" /> : null}
           <SidebarPrimitive.Menu className="gap-[2px] pr-[53px]">
-            {links.map(({ href, label, prefixes }) => {
+            {links.map(({ href, label, prefixes, badge }) => {
               const isActive = matches(pathname, prefixes)
               return (
                 <SidebarPrimitive.MenuItem key={href} className="relative">
@@ -67,6 +72,14 @@ export function SidebarNav() {
                     )}
                   >
                     {label}
+                    {badge && newLeads ? (
+                      <span
+                        className="ml-auto mr-4 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1.5 text-[11px] font-bold text-brand-secondary tabular-nums"
+                        title={`${newLeads} ${newLeads === 1 ? "contato novo" : "contatos novos"}`}
+                      >
+                        {newLeads > 99 ? "99+" : newLeads}
+                      </span>
+                    ) : null}
                   </Link>
                 </SidebarPrimitive.MenuItem>
               )

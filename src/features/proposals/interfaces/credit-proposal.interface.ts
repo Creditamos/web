@@ -94,6 +94,8 @@ export interface CreditProposal {
   status: ProposalStatusEnum
   externalKey?: string | null
   acceptedAt?: string | null
+  /** Presente quando o cliente assinou o aceite na landing (L22). */
+  acceptanceSignatureKey?: string | null
   createdAt: string
   updatedAt: string
   events?: ProposalEvent[]
