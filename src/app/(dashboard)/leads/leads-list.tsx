@@ -47,7 +47,7 @@ const columns: DataTableColumn<Lead>[] = [
     header: "Formulário",
     sortValue: (lead) => LEAD_KIND_LABELS[lead.kind],
     cell: (lead) => (
-      <span className="block min-w-[120px] max-w-[150px] whitespace-normal text-text-secondary">
+      <span className="block min-w-[108px] max-w-[150px] whitespace-normal text-text-secondary">
         {LEAD_KIND_LABELS[lead.kind]}
       </span>
     ),

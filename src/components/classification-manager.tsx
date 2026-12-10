@@ -300,6 +300,8 @@ export function ClassificationManager({
       : (data?.groups ?? []).map((g) => ({ item: g as EditableNode, children: g.subgroups }))
 
   const dialogText = activeDialog ? dialogCopy(activeDialog) : null
+  // Figma T13: a primeira classe com subclasses já vem aberta.
+  const openIndex = nodes.findIndex(({ children }) => children.length > 0)
 
   return (
     <div className="flex flex-col gap-3">
@@ -313,7 +315,7 @@ export function ClassificationManager({
             parentKind={tab}
             item={item}
             childNodes={children}
-            defaultOpen={index === nodes.length - 1 && children.length > 0}
+            defaultOpen={index === openIndex}
             onOpenDialog={setDialog}
           />
         ))

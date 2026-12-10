@@ -243,7 +243,7 @@ export function DataTable<T>({
                     key={column.key}
                     scope="col"
                     className={cn(
-                      "h-12 bg-bg-subtle px-6 text-left align-middle text-sm font-semibold whitespace-nowrap text-text-primary first:rounded-l-[12px] last:rounded-r-[12px]",
+                      "h-12 bg-bg-subtle px-3 min-[1440px]:px-6 text-left align-middle text-sm font-semibold whitespace-nowrap text-text-primary first:rounded-l-[12px] last:rounded-r-[12px]",
                       column.align === "right" && "text-right",
                       column.headerClassName,
                     )}
@@ -275,7 +275,7 @@ export function DataTable<T>({
               {!hideActions && (
                 <th
                   scope="col"
-                  className="h-12 w-28 rounded-r-[12px] bg-bg-subtle px-6 text-right align-middle text-sm font-semibold whitespace-nowrap text-text-primary"
+                  className="h-12 w-24 min-[1440px]:w-28 rounded-r-[12px] bg-bg-subtle px-3 min-[1440px]:px-6 text-right align-middle text-sm font-semibold whitespace-nowrap text-text-primary"
                 >
                   Ações
                 </th>
@@ -303,7 +303,7 @@ export function DataTable<T>({
                     <td
                       key={column.key}
                       className={cn(
-                        "h-14 border-b border-border-subtle px-6 py-2 align-middle text-sm whitespace-nowrap text-text-primary",
+                        "h-14 border-b border-border-subtle px-3 min-[1440px]:px-6 py-2 align-middle text-sm whitespace-nowrap text-text-primary",
                         column.align === "right" && "text-right",
                         column.className,
                       )}
@@ -312,7 +312,7 @@ export function DataTable<T>({
                     </td>
                   ))}
                   {!hideActions && (
-                    <td className="h-14 border-b border-border-subtle px-6 py-2 text-right align-middle whitespace-nowrap">
+                    <td className="h-14 border-b border-border-subtle px-3 min-[1440px]:px-6 py-2 text-right align-middle whitespace-nowrap">
                       <div className="inline-flex items-center justify-end gap-1">
                         <Button
                           type="button"
