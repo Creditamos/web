@@ -1,12 +1,11 @@
 "use client"
 
-import { cn } from "cn"
-import { CheckIcon } from "lucide-react"
 import { useState } from "react"
 import { Button } from "@/components/button"
 import { ErrorNote } from "@/components/error-note"
 import { FormField } from "@/components/form-field"
 import { Input } from "@/components/input"
+import { RolePicker } from "@/components/role-picker"
 import { useRoles } from "@/features/roles"
 
 export interface UserFormInitialValues {
@@ -119,34 +118,12 @@ export function UserForm({
             O usuário recebe as permissões de todos os perfis marcados.
           </p>
         </div>
-        {roles && roles.length > 0 ? (
-          <div className="flex flex-wrap gap-2">
-            {roles.map((role) => {
-              const selected = selectedRoleIds.includes(role.id)
-              return (
-                <button
-                  key={role.id}
-                  type="button"
-                  disabled={rolesLocked || !role.isActive}
-                  aria-pressed={selected}
-                  onClick={() => toggleRole(role.id)}
-                  className={cn(
-                    "inline-flex h-8 items-center gap-1.5 rounded-md border px-3 font-mono text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50",
-                    selected
-                      ? "border-border bg-muted text-foreground"
-                      : "border-border/60 text-muted-foreground hover:bg-muted/50 hover:text-foreground",
-                  )}
-                >
-                  {selected ? <CheckIcon className="size-3.5 text-success" /> : null}
-                  {role.name}
-                  {!role.isActive ? <span className="opacity-70">(inativo)</span> : null}
-                </button>
-              )
-            })}
-          </div>
-        ) : (
-          <p className="text-sm text-muted-foreground">Nenhum perfil disponível.</p>
-        )}
+        <RolePicker
+          roles={roles}
+          selected={selectedRoleIds}
+          onToggle={toggleRole}
+          locked={rolesLocked}
+        />
       </section>
 
       {error ? <ErrorNote className="m-0">{error}</ErrorNote> : null}

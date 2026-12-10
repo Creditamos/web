@@ -2,10 +2,12 @@
 
 import { SearchIcon, UsersIcon } from "lucide-react"
 import { useRouter } from "next/navigation"
+import { useState } from "react"
 import { Button } from "@/components/button"
 import { columnSortValues, DataTable, type DataTableColumn } from "@/components/data-table"
 import { EmptyState } from "@/components/empty-state"
 import { ErrorNote } from "@/components/error-note"
+import { InviteUserDialog } from "@/components/invite-user-dialog"
 import { PageHeader } from "@/components/page-header"
 import { Pagination } from "@/components/pagination"
 import { SearchInput } from "@/components/search-input"
@@ -16,7 +18,7 @@ import { TablePanel } from "@/components/table-panel"
 import { TableSkeleton } from "@/components/table-skeleton"
 import { Tag } from "@/components/tag"
 import type { User } from "@/features/users"
-import { useDeleteUser, useUsers } from "@/features/users"
+import { useDeleteUser, userStatusBadge, useUsers } from "@/features/users"
 import { applyClientTable } from "@/hooks/use-client-table.hook"
 import { useUrlTableState } from "@/hooks/use-url-table-state.hook"
 import { ACTIVE_FILTER_OPTIONS, matchesActiveFilter, useActiveFilter } from "@/lib/active-filter"
@@ -55,12 +57,11 @@ const columns: DataTableColumn<User>[] = [
   {
     key: "isActive",
     header: "Status",
-    sortValue: (user) => (user.isActive ? "A" : "B"),
-    cell: (user) => (
-      <StatusBadge tone={user.isActive ? "success" : "muted"}>
-        {user.isActive ? "Ativo" : "Inativo"}
-      </StatusBadge>
-    ),
+    sortValue: (user) => userStatusBadge(user).label,
+    cell: (user) => {
+      const badge = userStatusBadge(user)
+      return <StatusBadge tone={badge.tone}>{badge.label}</StatusBadge>
+    },
   },
   {
     key: "lastLoginAt",
@@ -68,7 +69,11 @@ const columns: DataTableColumn<User>[] = [
     sortValue: (user) => user.lastLoginAt ?? "",
     cell: (user) => (
       <span className="text-text-secondary">
-        {user.lastLoginAt ? formatDate(user.lastLoginAt) : "Nunca"}
+        {user.lastLoginAt
+          ? formatDate(user.lastLoginAt)
+          : user.status === "invited"
+            ? "—"
+            : "Nunca"}
       </span>
     ),
   },
@@ -76,6 +81,7 @@ const columns: DataTableColumn<User>[] = [
 
 export default function UsersPage() {
   const router = useRouter()
+  const [inviteOpen, setInviteOpen] = useState(false)
   const canDelete = useHasScope()("users:delete")
   const [situacao, setSituacao] = useActiveFilter()
   const { data: users, isLoading, error } = useUsers()
@@ -100,7 +106,7 @@ export default function UsersPage() {
         description="Contas com acesso ao painel administrativo."
         actions={
           <Can scope="users:create">
-            <Button onClick={() => router.push("/users/new")}>+ Convidar usuário</Button>
+            <Button onClick={() => setInviteOpen(true)}>+ Convidar usuário</Button>
           </Can>
         }
       />
@@ -179,6 +185,8 @@ export default function UsersPage() {
           />
         )}
       </TablePanel>
+
+      <InviteUserDialog open={inviteOpen} onOpenChange={setInviteOpen} />
     </div>
   )
 }
