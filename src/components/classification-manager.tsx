@@ -1,24 +1,16 @@
 "use client"
 
 import { cn } from "cn"
-import {
-  CheckIcon,
-  ChevronDownIcon,
-  ChevronRightIcon,
-  PencilIcon,
-  Trash2Icon,
-  XIcon,
-} from "lucide-react"
+import { ChevronDownIcon, ChevronRightIcon, PencilIcon, Trash2Icon } from "lucide-react"
 import { useState } from "react"
 import { Button } from "@/components/button"
+import { ClassificationDialog } from "@/components/classification-dialog"
 import { ConfirmDialog } from "@/components/confirm-dialog"
 import { EmptyState } from "@/components/empty-state"
 import { ErrorNote } from "@/components/error-note"
-import { Input } from "@/components/input"
 import { Loading } from "@/components/loading"
 import { Tag } from "@/components/tag"
 import {
-  type ClassificationSubmitValues,
   useClientClassifications,
   useCreateClassification,
   useDeleteClassification,
@@ -29,103 +21,30 @@ import { Can, useHasScope } from "@/lib/scopes"
 type PersonType = "INDIVIDUAL" | "CORPORATE"
 type ParentKind = "class" | "group"
 type ChildKind = "subclass" | "subgroup"
+type Kind = ParentKind | ChildKind
 
-const inputClass =
-  "h-9 rounded-[8px] border-border-default bg-white text-sm shadow-none focus-visible:border-brand-primary focus-visible:ring-brand-primary/20"
-
-// ---------- editor inline (criar) ----------
-
-function InlineEditor({
-  allowsPersonTypes = false,
-  onCancel,
-  onSubmit,
-  className,
-}: {
-  allowsPersonTypes?: boolean
-  onCancel: () => void
-  onSubmit: (values: ClassificationSubmitValues) => Promise<void>
-  className?: string
-}) {
-  const [code, setCode] = useState("")
-  const [name, setName] = useState("")
-  const [personTypes, setPersonTypes] = useState<PersonType[]>(["INDIVIDUAL", "CORPORATE"])
-  const [submitting, setSubmitting] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  const toggle = (personType: PersonType) =>
-    setPersonTypes((prev) =>
-      prev.includes(personType) ? prev.filter((p) => p !== personType) : [...prev, personType],
-    )
-
-  const handleSubmit = async (event: React.SyntheticEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    setSubmitting(true)
-    setError(null)
-    try {
-      await onSubmit({
-        code,
-        name,
-        ...(allowsPersonTypes ? { allowed_person_types: personTypes } : {}),
-      })
-      onCancel()
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Falha ao salvar.")
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
-  return (
-    <form
-      onSubmit={handleSubmit}
-      className={cn("flex flex-wrap items-center gap-2 rounded-[10px] bg-bg-subtle p-3", className)}
-    >
-      <Input
-        aria-label="Código"
-        value={code}
-        onChange={(event) => setCode(event.target.value)}
-        required
-        maxLength={20}
-        placeholder="Código (ex.: 1.1)"
-        className={cn(inputClass, "w-36")}
-      />
-      <Input
-        aria-label="Nome"
-        value={name}
-        onChange={(event) => setName(event.target.value)}
-        required
-        maxLength={100}
-        placeholder="Nome"
-        className={cn(inputClass, "min-w-48 flex-1")}
-      />
-      {allowsPersonTypes
-        ? (["INDIVIDUAL", "CORPORATE"] as const).map((personType) => (
-            <button
-              key={personType}
-              type="button"
-              aria-pressed={personTypes.includes(personType)}
-              onClick={() => toggle(personType)}
-              className={cn(
-                "h-9 rounded-[8px] border px-3 text-xs font-semibold",
-                personTypes.includes(personType)
-                  ? "border-brand-primary bg-white text-text-primary"
-                  : "border-border-default text-text-placeholder",
-              )}
-            >
-              {personType === "INDIVIDUAL" ? "PF" : "PJ"}
-            </button>
-          ))
-        : null}
-      <Button type="button" variant="ghost" size="icon-sm" onClick={onCancel} aria-label="Cancelar">
-        <XIcon />
-      </Button>
-      <Button type="submit" disabled={submitting} className="h-9">
-        Salvar
-      </Button>
-      {error ? <p className="w-full text-sm text-status-rejected-fg">{error}</p> : null}
-    </form>
-  )
+/** Rótulos de cada tipo, para títulos e botões ("Nova classe", "Editar subgrupo"…). */
+const KIND_LABEL: Record<Kind, { singular: string; novo: string }> = {
+  class: { singular: "classe", novo: "Nova classe" },
+  subclass: { singular: "subclasse", novo: "Nova subclasse" },
+  group: { singular: "grupo", novo: "Novo grupo" },
+  subgroup: { singular: "subgrupo", novo: "Novo subgrupo" },
 }
+
+/** Classes e subclasses dizem se valem para PF/PJ; grupos e subgrupos não. */
+const HAS_PERSON_TYPES: Record<Kind, boolean> = {
+  class: true,
+  subclass: true,
+  group: false,
+  subgroup: false,
+}
+
+type EditableNode = NodeItem & { allowedPersonTypes?: PersonType[] }
+
+/** O que o modal de classificação está fazendo agora. */
+type DialogState =
+  | { mode: "create"; kind: Kind; parent?: NodeItem }
+  | { mode: "edit"; kind: Kind; node: EditableNode }
 
 // ---------- ações de linha (editar / excluir) ----------
 
@@ -165,59 +84,6 @@ function RowActions({
   )
 }
 
-function EditFields({
-  code,
-  name,
-  onSave,
-  onCancel,
-}: {
-  code: string
-  name: string
-  onSave: (patch: { code: string; name: string }) => Promise<void>
-  onCancel: () => void
-}) {
-  const [editCode, setEditCode] = useState(code)
-  const [editName, setEditName] = useState(name)
-  const [saving, setSaving] = useState(false)
-
-  return (
-    <div className="flex flex-1 items-center gap-2">
-      <Input
-        aria-label="Código"
-        value={editCode}
-        onChange={(e) => setEditCode(e.target.value)}
-        maxLength={20}
-        className={cn(inputClass, "w-24")}
-      />
-      <Input
-        aria-label="Nome"
-        value={editName}
-        onChange={(e) => setEditName(e.target.value)}
-        maxLength={100}
-        className={cn(inputClass, "flex-1")}
-      />
-      <Button size="icon-xs" variant="ghost" aria-label="Cancelar" onClick={onCancel}>
-        <XIcon />
-      </Button>
-      <Button
-        size="icon-xs"
-        aria-label="Salvar"
-        disabled={saving}
-        onClick={async () => {
-          setSaving(true)
-          try {
-            await onSave({ code: editCode, name: editName })
-          } finally {
-            setSaving(false)
-          }
-        }}
-      >
-        <CheckIcon />
-      </Button>
-    </div>
-  )
-}
-
 // ---------- accordion (classe ou grupo) ----------
 
 interface NodeItem {
@@ -228,10 +94,10 @@ interface NodeItem {
 
 interface AccordionNodeProps {
   parentKind: ParentKind
-  item: NodeItem & { allowedPersonTypes?: PersonType[] }
-  childNodes: NodeItem[]
+  item: EditableNode
+  childNodes: EditableNode[]
   defaultOpen?: boolean
-  onError: (message: string) => void
+  onOpenDialog: (state: DialogState) => void
 }
 
 const CHILD: Record<
@@ -260,28 +126,12 @@ function AccordionNode({
   item,
   childNodes,
   defaultOpen = false,
-  onError,
+  onOpenDialog,
 }: AccordionNodeProps) {
-  const createClassification = useCreateClassification()
-  const updateClassification = useUpdateClassification()
   const deleteClassification = useDeleteClassification()
   const [open, setOpen] = useState(defaultOpen)
-  const [editingId, setEditingId] = useState<string | null>(null)
-  const [deleting, setDeleting] = useState<{ kind: ParentKind | ChildKind; node: NodeItem } | null>(
-    null,
-  )
-  const [creating, setCreating] = useState(false)
+  const [deleting, setDeleting] = useState<{ kind: Kind; node: NodeItem } | null>(null)
   const child = CHILD[parentKind]
-
-  const save =
-    (kind: ParentKind | ChildKind, id: string) => async (patch: { code: string; name: string }) => {
-      try {
-        await updateClassification.mutateAsync({ kind, id, input: patch })
-        setEditingId(null)
-      } catch (err) {
-        onError(err instanceof Error ? err.message : "Falha ao salvar.")
-      }
-    }
 
   return (
     <div className="overflow-hidden rounded-[12px] border border-border-subtle bg-white">
@@ -296,36 +146,25 @@ function AccordionNode({
         >
           {open ? <ChevronDownIcon className="size-4" /> : <ChevronRightIcon className="size-4" />}
         </button>
-        {editingId === item.id ? (
-          <EditFields
-            code={item.code}
-            name={item.name}
-            onSave={save(parentKind, item.id)}
-            onCancel={() => setEditingId(null)}
-          />
-        ) : (
-          <>
-            <span className="w-6 text-sm text-text-secondary">{item.code}</span>
-            <span className="min-w-0 flex-1 text-base font-medium text-text-primary sm:flex-none">
-              {item.name}
-            </span>
-            {/* No celular, tipos e contagem descem para uma 2ª linha, alinhada ao nome. */}
-            <div className="order-last flex basis-full items-center gap-2 pl-[52px] sm:order-none sm:basis-auto sm:flex-1 sm:gap-3 sm:pl-0">
-              {item.allowedPersonTypes?.map((personType) => (
-                <Tag key={personType}>{personType === "INDIVIDUAL" ? "PF" : "PJ"}</Tag>
-              ))}
-              <span className="ml-auto text-sm text-text-secondary">
-                {childNodes.length === 0
-                  ? child.none
-                  : `${childNodes.length} ${childNodes.length === 1 ? child.singular : child.plural}`}
-              </span>
-            </div>
-            <RowActions
-              onEdit={() => setEditingId(item.id)}
-              onDelete={() => setDeleting({ kind: parentKind, node: item })}
-            />
-          </>
-        )}
+        <span className="w-6 text-sm text-text-secondary">{item.code}</span>
+        <span className="min-w-0 flex-1 text-base font-medium text-text-primary sm:flex-none">
+          {item.name}
+        </span>
+        {/* No celular, tipos e contagem descem para uma 2ª linha, alinhada ao nome. */}
+        <div className="order-last flex basis-full items-center gap-2 pl-[52px] sm:order-none sm:basis-auto sm:flex-1 sm:gap-3 sm:pl-0">
+          {item.allowedPersonTypes?.map((personType) => (
+            <Tag key={personType}>{personType === "INDIVIDUAL" ? "PF" : "PJ"}</Tag>
+          ))}
+          <span className="ml-auto text-sm text-text-secondary">
+            {childNodes.length === 0
+              ? child.none
+              : `${childNodes.length} ${childNodes.length === 1 ? child.singular : child.plural}`}
+          </span>
+        </div>
+        <RowActions
+          onEdit={() => onOpenDialog({ mode: "edit", kind: parentKind, node: item })}
+          onDelete={() => setDeleting({ kind: parentKind, node: item })}
+        />
       </div>
 
       {/* Subclasses */}
@@ -336,50 +175,26 @@ function AccordionNode({
               key={node.id}
               className="group/sub flex min-h-11 items-center gap-3 border-b border-border-subtle pr-2 pl-10 hover:bg-bg-subtle/60 sm:pr-6 sm:pl-14"
             >
-              {editingId === node.id ? (
-                <EditFields
-                  code={node.code}
-                  name={node.name}
-                  onSave={save(child.kind, node.id)}
-                  onCancel={() => setEditingId(null)}
-                />
-              ) : (
-                <>
-                  <span className="w-[41px] text-sm text-text-secondary">{node.code}</span>
-                  <span className="min-w-0 flex-1 text-sm text-text-primary">{node.name}</span>
-                  <RowActions
-                    className="ml-auto shrink-0 transition-opacity focus-within:opacity-100 group-hover/sub:opacity-100 [@media(hover:hover)]:opacity-0"
-                    onEdit={() => setEditingId(node.id)}
-                    onDelete={() => setDeleting({ kind: child.kind, node })}
-                  />
-                </>
-              )}
+              <span className="w-[41px] text-sm text-text-secondary">{node.code}</span>
+              <span className="min-w-0 flex-1 text-sm text-text-primary">{node.name}</span>
+              <RowActions
+                className="ml-auto shrink-0 transition-opacity focus-within:opacity-100 group-hover/sub:opacity-100 [@media(hover:hover)]:opacity-0"
+                onEdit={() => onOpenDialog({ mode: "edit", kind: child.kind, node })}
+                onDelete={() => setDeleting({ kind: child.kind, node })}
+              />
             </div>
           ))}
-          <div className="flex min-h-11 items-center pr-4 pl-10 sm:pr-6 sm:pl-14">
-            {creating ? (
-              <InlineEditor
-                allowsPersonTypes={parentKind === "class"}
-                className="my-2 w-full"
-                onCancel={() => setCreating(false)}
-                onSubmit={(values) =>
-                  createClassification
-                    .mutateAsync({ kind: child.kind, parentId: item.id, input: values })
-                    .then(() => {})
-                }
-              />
-            ) : (
-              <Can scope="clients:update">
-                <button
-                  type="button"
-                  onClick={() => setCreating(true)}
-                  className="text-sm font-semibold text-brand-secondary underline underline-offset-2"
-                >
-                  {child.create}
-                </button>
-              </Can>
-            )}
-          </div>
+          <Can scope="clients:update">
+            <div className="flex min-h-11 items-center pr-4 pl-10 sm:pr-6 sm:pl-14">
+              <button
+                type="button"
+                onClick={() => onOpenDialog({ mode: "create", kind: child.kind, parent: item })}
+                className="text-sm font-semibold text-brand-secondary underline underline-offset-2"
+              >
+                {child.create}
+              </button>
+            </div>
+          </Can>
         </div>
       ) : null}
 
@@ -387,12 +202,12 @@ function AccordionNode({
         <ConfirmDialog
           open
           onOpenChange={(next) => (next ? undefined : setDeleting(null))}
-          title="Excluir item?"
-          description={`“${deleting.node.name}” deixará de aparecer nas classificações e não poderá ser selecionado em novos cadastros.`}
+          title={`Excluir ${KIND_LABEL[deleting.kind].singular}?`}
+          description={`“${deleting.node.name}” deixará de aparecer nas classificações e não poderá ser selecionado em novos cadastros. Só é possível excluir se nenhum cliente ativo estiver nela.`}
           confirmLabel="Excluir"
           destructive
           onConfirm={async () => {
-            // Erro (ex.: classe com clientes, P50) aparece no próprio modal.
+            // Com clientes ativos a API recusa (P50) e a mensagem aparece no próprio modal.
             await deleteClassification.mutateAsync({ kind: deleting.kind, id: deleting.node.id })
             setDeleting(null)
           }}
@@ -402,11 +217,35 @@ function AccordionNode({
   )
 }
 
+// ---------- modal de criar / editar ----------
+
+function dialogCopy(state: DialogState): {
+  title: string
+  description: string
+  submitLabel: string
+} {
+  const label = KIND_LABEL[state.kind]
+  if (state.mode === "edit") {
+    return {
+      title: `Editar ${label.singular}`,
+      description: `Altere o código, o nome${HAS_PERSON_TYPES[state.kind] ? " e os tipos de cliente" : ""}.`,
+      submitLabel: "Salvar alterações",
+    }
+  }
+  return {
+    title: label.novo,
+    description: state.parent
+      ? `Dentro de “${state.parent.code} · ${state.parent.name}”.`
+      : `Cadastre ${state.kind === "class" ? "uma classe" : "um grupo"} para segmentar os clientes.`,
+    submitLabel: `Criar ${label.singular}`,
+  }
+}
+
 // ---------- abas ----------
 
 interface ClassificationManagerProps {
   tab: ParentKind
-  /** Mostra o editor de nova classe/grupo no topo (botão do cabeçalho). */
+  /** Abre o modal de nova classe/grupo (botão do cabeçalho). */
   creating: boolean
   onCreatingChange: (creating: boolean) => void
 }
@@ -435,7 +274,15 @@ export function ClassificationManager({
 }: ClassificationManagerProps) {
   const { data, isLoading, error: queryError } = useClientClassifications()
   const createClassification = useCreateClassification()
-  const [error, setError] = useState<string | null>(null)
+  const updateClassification = useUpdateClassification()
+  const [dialog, setDialog] = useState<DialogState | null>(null)
+
+  // O botão do cabeçalho ("+ Nova classe" / "+ Novo grupo") abre o modal de criação.
+  const activeDialog: DialogState | null = creating ? { mode: "create", kind: tab } : dialog
+  const closeDialog = () => {
+    setDialog(null)
+    onCreatingChange(false)
+  }
 
   if (isLoading) return <Loading />
   if (queryError) {
@@ -449,22 +296,14 @@ export function ClassificationManager({
   const copy = TAB_COPY[tab]
   const nodes =
     tab === "class"
-      ? (data?.classes ?? []).map((c) => ({ item: c, children: c.subclasses }))
-      : (data?.groups ?? []).map((g) => ({ item: g, children: g.subgroups }))
+      ? (data?.classes ?? []).map((c) => ({ item: c as EditableNode, children: c.subclasses }))
+      : (data?.groups ?? []).map((g) => ({ item: g as EditableNode, children: g.subgroups }))
+
+  const dialogText = activeDialog ? dialogCopy(activeDialog) : null
 
   return (
     <div className="flex flex-col gap-3">
       <p className="text-sm text-text-secondary">{copy.description}</p>
-      {error ? <ErrorNote className="m-0">{error}</ErrorNote> : null}
-      {creating ? (
-        <InlineEditor
-          allowsPersonTypes={tab === "class"}
-          onCancel={() => onCreatingChange(false)}
-          onSubmit={(values) =>
-            createClassification.mutateAsync({ kind: tab, input: values }).then(() => {})
-          }
-        />
-      ) : null}
       {nodes.length === 0 ? (
         <EmptyState title={copy.emptyTitle} description={copy.emptyDescription} />
       ) : (
@@ -475,10 +314,45 @@ export function ClassificationManager({
             item={item}
             childNodes={children}
             defaultOpen={index === nodes.length - 1 && children.length > 0}
-            onError={setError}
+            onOpenDialog={setDialog}
           />
         ))
       )}
+
+      <ClassificationDialog
+        open={activeDialog !== null}
+        onOpenChange={(next) => (next ? undefined : closeDialog())}
+        title={dialogText?.title ?? ""}
+        description={dialogText?.description}
+        submitLabel={dialogText?.submitLabel ?? "Salvar"}
+        allowsPersonTypes={activeDialog ? HAS_PERSON_TYPES[activeDialog.kind] : false}
+        codePlaceholder={
+          activeDialog?.mode === "create" && activeDialog.parent
+            ? `Ex.: ${activeDialog.parent.code}.1`
+            : "Ex.: 1"
+        }
+        namePlaceholder={
+          activeDialog?.kind === "group" || activeDialog?.kind === "subgroup"
+            ? "Ex.: Grupo econômico"
+            : "Ex.: Servidor público"
+        }
+        initial={activeDialog?.mode === "edit" ? activeDialog.node : undefined}
+        onSubmit={(values) => {
+          if (!activeDialog) return Promise.resolve()
+          if (activeDialog.mode === "edit") {
+            return updateClassification.mutateAsync({
+              kind: activeDialog.kind,
+              id: activeDialog.node.id,
+              input: values,
+            })
+          }
+          return createClassification.mutateAsync({
+            kind: activeDialog.kind,
+            ...(activeDialog.parent ? { parentId: activeDialog.parent.id } : {}),
+            input: values,
+          })
+        }}
+      />
     </div>
   )
 }

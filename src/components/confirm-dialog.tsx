@@ -55,7 +55,10 @@ export function ConfirmDialog({
           {description ? <Dialog.Description>{description}</Dialog.Description> : null}
         </Dialog.Header>
         {error ? (
-          <p role="alert" className="text-sm text-status-rejected-fg">
+          <p
+            role="alert"
+            className="mx-7 mt-5 rounded-[10px] bg-status-rejected-bg px-3 py-2.5 text-sm text-status-rejected-fg"
+          >
             {error}
           </p>
         ) : null}
