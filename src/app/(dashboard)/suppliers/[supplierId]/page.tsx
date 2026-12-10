@@ -11,6 +11,7 @@ import { DetailList } from "@/components/detail-list"
 import { ErrorNote } from "@/components/error-note"
 import { Loading } from "@/components/loading"
 import { PageHeader } from "@/components/page-header"
+import { ReactivateSection } from "@/components/reactivate-section"
 import { StatusBadge } from "@/components/status-badge"
 import { SupplierForm, type SupplierFormInitialValues } from "@/components/supplier-form"
 import {
@@ -138,18 +139,34 @@ export default function SupplierDetailPage({
                 <Card.Title className="text-destructive">Zona de perigo</Card.Title>
               </Card.Header>
               <Card.Content>
-                <p className="mb-4 text-sm text-muted-foreground">
-                  Desativar o fornecedor o oculta da lista e impede novos cadastros de produtos a
-                  partir dele.
-                </p>
-                <Button
-                  variant="destructive"
-                  disabled={!supplier.isActive || deleteSupplier.isPending}
-                  onClick={() => setConfirmOpen(true)}
-                >
-                  <Trash2Icon />
-                  Desativar fornecedor
-                </Button>
+                {supplier.isActive ? (
+                  <>
+                    <p className="mb-4 text-sm text-muted-foreground">
+                      Desativar o fornecedor o oculta da lista e impede novos cadastros de produtos
+                      a partir dele.
+                    </p>
+                    <Button
+                      variant="destructive"
+                      disabled={!supplier.isActive || deleteSupplier.isPending}
+                      onClick={() => setConfirmOpen(true)}
+                    >
+                      <Trash2Icon />
+                      Desativar fornecedor
+                    </Button>
+                  </>
+                ) : (
+                  <ReactivateSection
+                    description="Reativar o fornecedor o devolve às listas e aos seletores de produtos e operadores."
+                    label="Reativar fornecedor"
+                    pending={updateSupplier.isPending}
+                    onReactivate={() =>
+                      void updateSupplier.mutateAsync({
+                        id: supplier.id,
+                        input: { is_active: true },
+                      })
+                    }
+                  />
+                )}
               </Card.Content>
             </Card>
           </Can>

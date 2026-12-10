@@ -145,9 +145,11 @@ export function ClientNetworkTab({ clientId }: { clientId: string }) {
               }
             : undefined
         }
-        deleteConfirmTitle={(client) => `Excluir "${client.name}"?`}
+        canDelete={(client) => client.isActive !== false}
+        deleteLabel="Desativar"
+        deleteConfirmTitle={(client) => `Desativar "${client.name}"?`}
         deleteConfirmDescription={(client) =>
-          `O parceiro/cliente ${client.name} (${client.code}) será excluído definitivamente.`
+          `${client.name} (${client.code}) sai das buscas e não recebe novas propostas. O histórico continua guardado e o cadastro pode ser reativado depois.`
         }
         sortKey="name"
         sortDirection="asc"

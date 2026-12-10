@@ -60,6 +60,8 @@ export interface DataTableProps<T> {
   canDelete?: (row: T) => boolean
   deleteConfirmTitle?: string | ((row: T) => string)
   deleteConfirmDescription?: string | ((row: T) => string)
+  /** Nome da ação de remover: "Excluir" (padrão) ou "Desativar" quando só desativa (P49). */
+  deleteLabel?: string
   sortKey?: string | null
   sortDirection?: SortDirection
   onSortChange?: (column: DataTableColumn<T>) => void
@@ -77,6 +79,7 @@ export function DataTable<T>({
   canDelete,
   deleteConfirmTitle,
   deleteConfirmDescription,
+  deleteLabel = "Excluir",
   sortKey,
   sortDirection,
   onSortChange,
@@ -216,7 +219,7 @@ export function DataTable<T>({
                         }}
                       >
                         <Trash2Icon className="size-4" />
-                        Excluir
+                        {deleteLabel}
                       </Button>
                     ) : null}
                   </div>
@@ -340,10 +343,8 @@ export function DataTable<T>({
                           type="button"
                           size="icon-xs"
                           variant="ghost"
-                          title={
-                            hasDelete && isDeleteAllowed ? "Excluir" : "Exclusão não disponível"
-                          }
-                          aria-label="Excluir"
+                          title={hasDelete && isDeleteAllowed ? deleteLabel : "Ação não disponível"}
+                          aria-label={deleteLabel}
                           disabled={!hasDelete || !isDeleteAllowed}
                           className={cn(
                             "text-text-muted transition-colors",
@@ -378,7 +379,7 @@ export function DataTable<T>({
           title={
             typeof deleteConfirmTitle === "function"
               ? deleteConfirmTitle(deletingRow)
-              : (deleteConfirmTitle ?? "Confirmar exclusão?")
+              : (deleteConfirmTitle ?? `${deleteLabel}?`)
           }
           description={
             typeof deleteConfirmDescription === "function"
@@ -386,7 +387,7 @@ export function DataTable<T>({
               : (deleteConfirmDescription ??
                 "Tem certeza de que deseja excluir este registro? Esta ação não pode ser desfeita.")
           }
-          confirmLabel="Excluir"
+          confirmLabel={deleteLabel}
           destructive
           onConfirm={async () => {
             if (deletingRow && onDelete) {

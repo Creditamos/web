@@ -10,6 +10,7 @@ import { PageHeader } from "@/components/page-header"
 import { Pagination } from "@/components/pagination"
 import { SearchInput } from "@/components/search-input"
 import { SectionTabs } from "@/components/section-tabs"
+import { SegmentedControl } from "@/components/segmented-control"
 import { StatusBadge } from "@/components/status-badge"
 import { TablePanel } from "@/components/table-panel"
 import { TableSkeleton } from "@/components/table-skeleton"
@@ -17,6 +18,7 @@ import type { Supplier } from "@/features/suppliers"
 import { useDeleteSupplier, useSuppliers } from "@/features/suppliers"
 import { applyClientTable } from "@/hooks/use-client-table.hook"
 import { useUrlTableState } from "@/hooks/use-url-table-state.hook"
+import { ACTIVE_FILTER_OPTIONS, useActiveFilter } from "@/lib/active-filter"
 import { formatDate } from "@/lib/format"
 import { Can, useHasScope } from "@/lib/scopes"
 
@@ -55,7 +57,8 @@ const columns: DataTableColumn<Supplier>[] = [
 export default function SuppliersPage() {
   const router = useRouter()
   const canDelete = useHasScope()("suppliers:delete")
-  const { data: suppliers, isLoading, error } = useSuppliers()
+  const [situacao, setSituacao] = useActiveFilter()
+  const { data: suppliers, isLoading, error } = useSuppliers(situacao)
   const deleteSupplier = useDeleteSupplier()
   const { state, setSearch, toggleSort, setPage } = useUrlTableState({ sortKey: "name" })
 
@@ -90,12 +93,20 @@ export default function SuppliersPage() {
 
       <TablePanel
         toolbar={
-          <SearchInput
-            value={state.search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Buscar por código ou nome"
-            containerClassName="max-w-[380px]"
-          />
+          <>
+            <SearchInput
+              value={state.search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Buscar por código ou nome"
+              containerClassName="max-w-[380px]"
+            />
+            <SegmentedControl
+              options={ACTIVE_FILTER_OPTIONS}
+              value={situacao}
+              onValueChange={setSituacao}
+              aria-label="Filtrar por status"
+            />
+          </>
         }
         footer={
           <Pagination
@@ -111,7 +122,7 @@ export default function SuppliersPage() {
           <TableSkeleton />
         ) : error ? (
           <ErrorNote>Não foi possível carregar os fornecedores. {error.message}</ErrorNote>
-        ) : items.length === 0 ? (
+        ) : items.length === 0 && situacao === "active" ? (
           <EmptyState
             icon={<BanknoteIcon className="size-5" />}
             title="Nenhum fornecedor cadastrado"
@@ -121,7 +132,11 @@ export default function SuppliersPage() {
           <EmptyState
             icon={<SearchIcon className="size-5" />}
             title="Nenhum resultado encontrado"
-            description={`Não encontramos fornecedores para “${state.search}”.`}
+            description={
+              state.search
+                ? `Não encontramos fornecedores para “${state.search}”.`
+                : `Nenhum registro com o status escolhido.`
+            }
           />
         ) : (
           <DataTable
@@ -137,9 +152,11 @@ export default function SuppliersPage() {
                   }
                 : undefined
             }
-            deleteConfirmTitle={(supplier) => `Excluir fornecedor "${supplier.name}"?`}
+            canDelete={(supplier) => supplier.isActive !== false}
+            deleteLabel="Desativar"
+            deleteConfirmTitle={(supplier) => `Desativar fornecedor "${supplier.name}"?`}
             deleteConfirmDescription={(supplier) =>
-              `O fornecedor ${supplier.name} (${supplier.code}) deixará de aparecer nas listas.`
+              `${supplier.name} (${supplier.code}) sai dos seletores de novos produtos e operadores. Os cadastros ligados a ele continuam, e o fornecedor pode ser reativado depois (filtro Inativos).`
             }
             sortKey={state.sortKey}
             sortDirection={state.sortDirection}

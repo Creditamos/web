@@ -10,7 +10,7 @@ import type { SupplierSubmitValues } from "../types"
 
 interface UpdateSupplierVariables {
   id: string
-  input: SupplierSubmitValues & { is_active?: boolean }
+  input: Partial<SupplierSubmitValues> & { is_active?: boolean }
 }
 
 function updateSupplier({ id, input }: UpdateSupplierVariables): Promise<Supplier> {

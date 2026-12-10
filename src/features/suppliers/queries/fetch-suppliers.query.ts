@@ -1,16 +1,20 @@
 import { type UseQueryResult, useQuery } from "@tanstack/react-query"
+import { type ActiveFilter, activeQueryParam } from "@/lib/active-filter"
 import { api } from "@/lib/axios"
 import type { Supplier } from "../interfaces"
 
-function fetchSuppliers(): Promise<Supplier[]> {
-  return api.get<Supplier[]>("/suppliers").then((res) => res.data)
+function fetchSuppliers(filter: ActiveFilter): Promise<Supplier[]> {
+  return api
+    .get<Supplier[]>("/suppliers", { params: { active: activeQueryParam(filter) } })
+    .then((res) => res.data)
 }
 
 export type FetchSuppliersQueryResult = UseQueryResult<Supplier[], Error>
 
-export function useSuppliers(): FetchSuppliersQueryResult {
+/** Padrão: só ativos (seletores). As listas passam o filtro da tela (P49). */
+export function useSuppliers(filter: ActiveFilter = "active"): FetchSuppliersQueryResult {
   return useQuery({
-    queryKey: ["suppliers"],
-    queryFn: fetchSuppliers,
+    queryKey: ["suppliers", filter],
+    queryFn: () => fetchSuppliers(filter),
   })
 }

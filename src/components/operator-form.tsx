@@ -45,7 +45,12 @@ export function OperatorForm({
   error = null,
   onSubmit,
 }: OperatorFormProps) {
-  const { data: suppliers } = useSuppliers()
+  // P51: ativos e, se for o caso, o fornecedor atual mesmo inativo — a edição
+  // não pode perder o vínculo só porque o fornecedor foi desativado.
+  const { data: allSuppliers } = useSuppliers("all")
+  const suppliers = allSuppliers?.filter(
+    (supplier) => supplier.isActive || supplier.id === initialValues?.supplier_id,
+  )
 
   const [supplierId, setSupplierId] = useState(initialValues?.supplier_id ?? "")
   const [code, setCode] = useState(initialValues?.code ?? "")
@@ -86,6 +91,7 @@ export function OperatorForm({
               {suppliers?.map((supplier) => (
                 <option key={supplier.id} value={supplier.id}>
                   {supplier.code} · {supplier.name}
+                  {supplier.isActive ? "" : " (inativo)"}
                 </option>
               ))}
             </NativeSelect>

@@ -10,6 +10,7 @@ import { PageHeader } from "@/components/page-header"
 import { Pagination } from "@/components/pagination"
 import { SearchInput } from "@/components/search-input"
 import { SectionTabs } from "@/components/section-tabs"
+import { SegmentedControl } from "@/components/segmented-control"
 import { StatusBadge } from "@/components/status-badge"
 import { TablePanel } from "@/components/table-panel"
 import { TableSkeleton } from "@/components/table-skeleton"
@@ -18,6 +19,7 @@ import type { User } from "@/features/users"
 import { useDeleteUser, useUsers } from "@/features/users"
 import { applyClientTable } from "@/hooks/use-client-table.hook"
 import { useUrlTableState } from "@/hooks/use-url-table-state.hook"
+import { ACTIVE_FILTER_OPTIONS, matchesActiveFilter, useActiveFilter } from "@/lib/active-filter"
 import { formatDate } from "@/lib/format"
 import { Can, useHasScope } from "@/lib/scopes"
 
@@ -75,11 +77,13 @@ const columns: DataTableColumn<User>[] = [
 export default function UsersPage() {
   const router = useRouter()
   const canDelete = useHasScope()("users:delete")
+  const [situacao, setSituacao] = useActiveFilter()
   const { data: users, isLoading, error } = useUsers()
   const deleteUser = useDeleteUser()
   const { state, setSearch, toggleSort, setPage } = useUrlTableState({ sortKey: "name" })
 
-  const items = users ?? []
+  const allUsers = users ?? []
+  const items = allUsers.filter((user) => matchesActiveFilter(user, situacao))
   const { rows, totalItems, totalPages, page, pageSize } = applyClientTable({
     items,
     state,
@@ -104,12 +108,20 @@ export default function UsersPage() {
 
       <TablePanel
         toolbar={
-          <SearchInput
-            value={state.search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Buscar por nome, e-mail ou perfil"
-            containerClassName="max-w-[380px]"
-          />
+          <>
+            <SearchInput
+              value={state.search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Buscar por nome, e-mail ou perfil"
+              containerClassName="max-w-[380px]"
+            />
+            <SegmentedControl
+              options={ACTIVE_FILTER_OPTIONS}
+              value={situacao}
+              onValueChange={setSituacao}
+              aria-label="Filtrar por status"
+            />
+          </>
         }
         footer={
           <Pagination
@@ -125,7 +137,7 @@ export default function UsersPage() {
           <TableSkeleton />
         ) : error ? (
           <ErrorNote>Não foi possível carregar os usuários. {error.message}</ErrorNote>
-        ) : items.length === 0 ? (
+        ) : allUsers.length === 0 ? (
           <EmptyState
             icon={<UsersIcon className="size-5" />}
             title="Nenhum usuário cadastrado"
@@ -135,7 +147,11 @@ export default function UsersPage() {
           <EmptyState
             icon={<SearchIcon className="size-5" />}
             title="Nenhum resultado encontrado"
-            description={`Não encontramos usuários para “${state.search}”.`}
+            description={
+              state.search
+                ? `Não encontramos usuários para “${state.search}”.`
+                : `Nenhum registro com o status escolhido.`
+            }
           />
         ) : (
           <DataTable
@@ -151,9 +167,11 @@ export default function UsersPage() {
                   }
                 : undefined
             }
-            deleteConfirmTitle={(user) => `Excluir usuário "${user.name}"?`}
+            canDelete={(user) => user.isActive !== false}
+            deleteLabel="Desativar"
+            deleteConfirmTitle={(user) => `Desativar usuário "${user.name}"?`}
             deleteConfirmDescription={(user) =>
-              `O usuário ${user.name} (${user.email}) será excluído.`
+              `${user.name} perde o acesso ao painel na hora. O cadastro continua na lista como Inativo e pode ser reativado depois.`
             }
             sortKey={state.sortKey}
             sortDirection={state.sortDirection}

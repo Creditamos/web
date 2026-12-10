@@ -12,6 +12,7 @@ import { ErrorNote } from "@/components/error-note"
 import { Loading } from "@/components/loading"
 import { PageHeader } from "@/components/page-header"
 import { ProductForm } from "@/components/product-form"
+import { ReactivateSection } from "@/components/reactivate-section"
 import { StatusBadge } from "@/components/status-badge"
 import {
   type CreateProductInput,
@@ -164,18 +165,31 @@ export default function ProductDetailPage({ params }: { params: Promise<{ produc
                 <Card.Title className="text-destructive">Zona de perigo</Card.Title>
               </Card.Header>
               <Card.Content>
-                <p className="mb-4 text-sm text-muted-foreground">
-                  Desativar o produto impede novas contratações e propostas com esta linha de
-                  crédito.
-                </p>
-                <Button
-                  variant="destructive"
-                  disabled={!product.isActive || deleteProduct.isPending}
-                  onClick={() => setConfirmOpen(true)}
-                >
-                  <Trash2Icon />
-                  Desativar produto
-                </Button>
+                {product.isActive ? (
+                  <>
+                    <p className="mb-4 text-sm text-muted-foreground">
+                      Desativar o produto impede novas contratações e propostas com esta linha de
+                      crédito.
+                    </p>
+                    <Button
+                      variant="destructive"
+                      disabled={!product.isActive || deleteProduct.isPending}
+                      onClick={() => setConfirmOpen(true)}
+                    >
+                      <Trash2Icon />
+                      Desativar produto
+                    </Button>
+                  </>
+                ) : (
+                  <ReactivateSection
+                    description="Reativar o produto o devolve às novas propostas."
+                    label="Reativar produto"
+                    pending={updateProduct.isPending}
+                    onReactivate={() =>
+                      void updateProduct.mutateAsync({ id: product.id, input: { is_active: true } })
+                    }
+                  />
+                )}
               </Card.Content>
             </Card>
           </Can>

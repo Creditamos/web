@@ -10,6 +10,7 @@ import { PageHeader } from "@/components/page-header"
 import { Pagination } from "@/components/pagination"
 import { SearchInput } from "@/components/search-input"
 import { SectionTabs } from "@/components/section-tabs"
+import { SegmentedControl } from "@/components/segmented-control"
 import { StatusBadge } from "@/components/status-badge"
 import { TablePanel } from "@/components/table-panel"
 import { TableSkeleton } from "@/components/table-skeleton"
@@ -17,6 +18,7 @@ import type { Role } from "@/features/roles"
 import { useDeleteRole, useRoles } from "@/features/roles"
 import { applyClientTable } from "@/hooks/use-client-table.hook"
 import { useUrlTableState } from "@/hooks/use-url-table-state.hook"
+import { ACTIVE_FILTER_OPTIONS, matchesActiveFilter, useActiveFilter } from "@/lib/active-filter"
 import { Can, useHasScope } from "@/lib/scopes"
 
 // Figma T16: Perfil ↑ · Descrição · Permissões · Usuários · Status · Ações.
@@ -69,11 +71,13 @@ const PROTECTED_ROLES = new Set(["SUPER_ADMIN"])
 export default function RolesPage() {
   const router = useRouter()
   const canDelete = useHasScope()("roles:delete")
+  const [situacao, setSituacao] = useActiveFilter()
   const { data: roles, isLoading, error } = useRoles()
   const deleteRole = useDeleteRole()
   const { state, setSearch, toggleSort, setPage } = useUrlTableState({ sortKey: "name" })
 
-  const items = roles ?? []
+  const allRoles = roles ?? []
+  const items = allRoles.filter((role) => matchesActiveFilter(role, situacao))
   const { rows, totalItems, totalPages, page, pageSize } = applyClientTable({
     items,
     state,
@@ -98,12 +102,20 @@ export default function RolesPage() {
 
       <TablePanel
         toolbar={
-          <SearchInput
-            value={state.search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Buscar por nome ou descrição"
-            containerClassName="max-w-[380px]"
-          />
+          <>
+            <SearchInput
+              value={state.search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Buscar por nome ou descrição"
+              containerClassName="max-w-[380px]"
+            />
+            <SegmentedControl
+              options={ACTIVE_FILTER_OPTIONS}
+              value={situacao}
+              onValueChange={setSituacao}
+              aria-label="Filtrar por status"
+            />
+          </>
         }
         footer={
           <Pagination
@@ -119,7 +131,7 @@ export default function RolesPage() {
           <TableSkeleton />
         ) : error ? (
           <ErrorNote>Não foi possível carregar os perfis. {error.message}</ErrorNote>
-        ) : items.length === 0 ? (
+        ) : allRoles.length === 0 ? (
           <EmptyState
             icon={<KeyRoundIcon className="size-5" />}
             title="Nenhum perfil cadastrado"
@@ -129,7 +141,11 @@ export default function RolesPage() {
           <EmptyState
             icon={<SearchIcon className="size-5" />}
             title="Nenhum resultado encontrado"
-            description={`Não encontramos perfis para “${state.search}”.`}
+            description={
+              state.search
+                ? `Não encontramos perfis para “${state.search}”.`
+                : `Nenhum registro com o status escolhido.`
+            }
           />
         ) : (
           <DataTable
@@ -145,10 +161,13 @@ export default function RolesPage() {
                   }
                 : undefined
             }
-            canDelete={(role) => !PROTECTED_ROLES.has(role.name) && role.userCount === 0}
-            deleteConfirmTitle={(role) => `Excluir perfil "${role.name}"?`}
+            canDelete={(role) =>
+              role.isActive !== false && !PROTECTED_ROLES.has(role.name) && role.userCount === 0
+            }
+            deleteLabel="Desativar"
+            deleteConfirmTitle={(role) => `Desativar perfil "${role.name}"?`}
             deleteConfirmDescription={(role) =>
-              `O perfil de acesso "${role.name}" será excluído definitivamente.`
+              `O perfil "${role.name}" deixa de poder ser atribuído. Ele continua na lista como Inativo e pode ser reativado depois.`
             }
             sortKey={state.sortKey}
             sortDirection={state.sortDirection}

@@ -11,6 +11,7 @@ import { FilterSelect } from "@/components/filter-select"
 import { PageHeader } from "@/components/page-header"
 import { Pagination } from "@/components/pagination"
 import { SearchInput } from "@/components/search-input"
+import { SegmentedControl } from "@/components/segmented-control"
 import { StatusBadge } from "@/components/status-badge"
 import { TablePanel } from "@/components/table-panel"
 import { TableSkeleton } from "@/components/table-skeleton"
@@ -19,6 +20,7 @@ import { CLIENT_PENDING_LABELS, type Client, useClients, useDeleteClient } from 
 import { applyClientTable } from "@/hooks/use-client-table.hook"
 import { useUrlFilter } from "@/hooks/use-url-filter.hook"
 import { useUrlTableState } from "@/hooks/use-url-table-state.hook"
+import { ACTIVE_FILTER_OPTIONS, useActiveFilter } from "@/lib/active-filter"
 import { formatDate } from "@/lib/format"
 import { Can, useHasScope } from "@/lib/scopes"
 
@@ -106,7 +108,8 @@ const columns: DataTableColumn<Client>[] = [
 export default function ClientsPage() {
   const router = useRouter()
   const canDelete = useHasScope()("clients:delete")
-  const { data: clients, isLoading, error } = useClients()
+  const [situacao, setSituacao] = useActiveFilter()
+  const { data: clients, isLoading, error } = useClients(situacao)
   const deleteClient = useDeleteClient()
   const { state, setSearch, toggleSort, setPage } = useUrlTableState({ sortKey: "name" })
   const [completeness, setCompleteness] = useUrlFilter("cadastro")
@@ -158,6 +161,12 @@ export default function ClientsPage() {
               options={COMPLETENESS_OPTIONS}
               onValueChange={setCompleteness}
             />
+            <SegmentedControl
+              options={ACTIVE_FILTER_OPTIONS}
+              value={situacao}
+              onValueChange={setSituacao}
+              aria-label="Filtrar por status"
+            />
           </>
         }
         footer={
@@ -174,7 +183,7 @@ export default function ClientsPage() {
           <TableSkeleton />
         ) : error ? (
           <ErrorNote>Não foi possível carregar os clientes. {error.message}</ErrorNote>
-        ) : !hasClients ? (
+        ) : !hasClients && situacao === "active" ? (
           <EmptyState
             icon={<UsersIcon className="size-5" />}
             title="Nenhum cliente cadastrado"
@@ -197,7 +206,7 @@ export default function ClientsPage() {
             description={
               state.search
                 ? `Não encontramos clientes para “${state.search}”.`
-                : "Nenhum cliente corresponde ao filtro de cadastro escolhido."
+                : "Nenhum cliente corresponde aos filtros escolhidos."
             }
           />
         ) : (
@@ -214,9 +223,11 @@ export default function ClientsPage() {
                   }
                 : undefined
             }
-            deleteConfirmTitle={(client) => `Excluir cliente "${client.name}"?`}
+            canDelete={(client) => client.isActive}
+            deleteLabel="Desativar"
+            deleteConfirmTitle={(client) => `Desativar cliente "${client.name}"?`}
             deleteConfirmDescription={(client) =>
-              `O cliente ${client.name} (${client.code}) será excluído definitivamente.`
+              `${client.name} (${client.code}) sai das buscas e não recebe novas propostas. As propostas e o histórico continuam guardados, e o cadastro pode ser reativado depois (filtro Inativos).`
             }
             sortKey={state.sortKey}
             sortDirection={state.sortDirection}

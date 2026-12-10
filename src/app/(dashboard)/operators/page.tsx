@@ -186,7 +186,9 @@ export default function OperatorsPage() {
                   }
                 : undefined
             }
-            deleteConfirmTitle={(operator) => `Excluir operador "${operator.fullName}"?`}
+            canDelete={(operator) => operator.isActive}
+            deleteLabel="Desativar"
+            deleteConfirmTitle={(operator) => `Desativar operador "${operator.fullName}"?`}
             deleteConfirmDescription={(operator) =>
               `O operador ${operator.fullName} (${operator.code}) deixará de aparecer nas listas.`
             }

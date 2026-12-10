@@ -11,6 +11,7 @@ import { DetailList } from "@/components/detail-list"
 import { ErrorNote } from "@/components/error-note"
 import { Loading } from "@/components/loading"
 import { PageHeader } from "@/components/page-header"
+import { ReactivateSection } from "@/components/reactivate-section"
 import { StatusBadge } from "@/components/status-badge"
 import { UserForm, type UserSubmitValues } from "@/components/user-form"
 import { useDeleteUser, useUpdateUser, useUserById } from "@/features/users"
@@ -136,17 +137,30 @@ export default function UserDetailPage({ params }: { params: Promise<{ userId: s
                 <Card.Title className="text-destructive">Zona de perigo</Card.Title>
               </Card.Header>
               <Card.Content>
-                <p className="mb-4 text-sm text-muted-foreground">
-                  Desativar o usuário revoga o acesso ao painel imediatamente.
-                </p>
-                <Button
-                  variant="destructive"
-                  disabled={!user.isActive || isSelf || deleteUser.isPending}
-                  onClick={() => setConfirmOpen(true)}
-                >
-                  <Trash2Icon />
-                  Desativar usuário
-                </Button>
+                {user.isActive ? (
+                  <>
+                    <p className="mb-4 text-sm text-muted-foreground">
+                      Desativar o usuário revoga o acesso ao painel imediatamente.
+                    </p>
+                    <Button
+                      variant="destructive"
+                      disabled={!user.isActive || isSelf || deleteUser.isPending}
+                      onClick={() => setConfirmOpen(true)}
+                    >
+                      <Trash2Icon />
+                      Desativar usuário
+                    </Button>
+                  </>
+                ) : (
+                  <ReactivateSection
+                    description="Reativar o usuário devolve o acesso ao painel com os perfis que ele já tinha."
+                    label="Reativar usuário"
+                    pending={updateUser.isPending}
+                    onReactivate={() =>
+                      void updateUser.mutateAsync({ id: user.id, input: { is_active: true } })
+                    }
+                  />
+                )}
               </Card.Content>
             </Card>
           </Can>
