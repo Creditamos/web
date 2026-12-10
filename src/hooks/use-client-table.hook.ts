@@ -81,8 +81,7 @@ export function applyClientTable<T>({
   let rows = items
 
   if (state.search && searchText) {
-    const term = state.search.toLowerCase()
-    rows = rows.filter((item) => searchText(item).toLowerCase().includes(term))
+    rows = rows.filter((item) => matchesSearch(searchText(item), state.search))
   }
 
   const sortKey = state.sortKey ?? defaultSortKey ?? null
@@ -100,4 +99,30 @@ export function applyClientTable<T>({
   const paged = rows.slice((page - 1) * pageSize, page * pageSize)
 
   return { rows: paged, totalItems, totalPages, page, pageSize }
+}
+
+/** Minúsculas e sem acento: "José" encontra "jose". */
+function normalizeText(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+}
+
+/**
+ * Busca das listas. P54: CPF, CNPJ e telefone digitados com máscara
+ * ("529.982.247-25", "(11) 91234-5678") são comparados só pelos dígitos,
+ * campo a campo, com os valores guardados sem máscara.
+ */
+export function matchesSearch(text: string, search: string): boolean {
+  const term = normalizeText(search.trim())
+  if (!term) return true
+  if (normalizeText(text).includes(term)) return true
+
+  if (/^[\d\s().\-/+]+$/.test(term)) {
+    const termDigits = term.replace(/\D/g, "")
+    if (termDigits.length < 2) return false
+    return text.split(/\s+/).some((token) => token.replace(/\D/g, "").includes(termDigits))
+  }
+  return false
 }
