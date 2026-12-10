@@ -9,10 +9,10 @@ import { useWhatsappStatus } from "@/features/whatsapp"
 import { formatPhoneIntl } from "@/lib/format"
 
 interface WhatsappStatusBarProps {
-  /** Desconectado: abre o modal de pareamento (QR code). */
-  onConnect: () => void
-  /** Conectado: abre o modal "WhatsApp conectado" (número, teste e desconectar). */
-  onManage: () => void
+  /** Desconectado: abre o modal de pareamento (QR code). Sem ele, o botão some. */
+  onConnect?: () => void
+  /** Conectado: abre o modal "WhatsApp conectado" (número, teste e desconectar). Sem ele, o botão some. */
+  onManage?: () => void
   className?: string
 }
 
@@ -50,13 +50,15 @@ export function WhatsappStatusBar({ onConnect, onManage, className }: WhatsappSt
             <span className="size-1.5 rounded-full bg-status-approved-fg" />
             Conectado
           </span>
-          <Button
-            variant="outline"
-            onClick={onManage}
-            className="h-10 rounded-[8px] border-border-default bg-white px-[18px] font-semibold text-text-primary"
-          >
-            Gerenciar
-          </Button>
+          {onManage ? (
+            <Button
+              variant="outline"
+              onClick={onManage}
+              className="h-10 rounded-[8px] border-border-default bg-white px-[18px] font-semibold text-text-primary"
+            >
+              Gerenciar
+            </Button>
+          ) : null}
         </div>
       </section>
     )
@@ -79,13 +81,15 @@ export function WhatsappStatusBar({ onConnect, onManage, className }: WhatsappSt
           <span className="size-1.5 rounded-full bg-status-awaiting-fg" />
           {status === "connecting" ? "Reconectando" : "Desconectado"}
         </span>
-        <Button
-          variant="outline"
-          onClick={onConnect}
-          className="h-10 rounded-[8px] border-border-default bg-white px-[18px] font-semibold text-text-primary"
-        >
-          Conectar
-        </Button>
+        {onConnect ? (
+          <Button
+            variant="outline"
+            onClick={onConnect}
+            className="h-10 rounded-[8px] border-border-default bg-white px-[18px] font-semibold text-text-primary"
+          >
+            Conectar
+          </Button>
+        ) : null}
       </div>
     </section>
   )

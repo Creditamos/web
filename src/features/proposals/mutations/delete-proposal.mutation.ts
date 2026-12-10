@@ -17,8 +17,13 @@ export function useDeleteProposal(): DeleteProposalMutationResult {
 
   return useMutation({
     mutationFn: deleteProposal,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["proposals"] })
+    onSuccess: (_result, id) => {
+      // P57: atualiza as listas, mas não a proposta apagada — buscá-la de novo
+      // daria 404 enquanto a tela navega de volta. O cache dela expira sozinho.
+      queryClient.invalidateQueries({
+        queryKey: ["proposals"],
+        predicate: (query) => query.queryKey[1] !== id,
+      })
     },
   })
 }

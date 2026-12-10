@@ -33,11 +33,13 @@ async function proxyHandler(req: NextRequest, ctx: ProxyContext): Promise<NextRe
     if (value) headers[header] = value
   }
 
-  const clientIp: string =
-    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-    req.headers.get("x-real-ip") ??
-    "127.0.0.1"
-  headers["x-forwarded-for"] = clientIp
+  // P46: repassa a cadeia inteira do X-Forwarded-For (o proxy de entrada põe o
+  // IP real no fim). A API confia só nos proxies internos e acha o visitante
+  // pela direita — usar o primeiro valor deixaria o visitante forjar o IP.
+  if (!headers["x-forwarded-for"]) {
+    const realIp: string | null = req.headers.get("x-real-ip")
+    if (realIp) headers["x-forwarded-for"] = realIp
+  }
 
   const init: RequestInit = {
     method: req.method,

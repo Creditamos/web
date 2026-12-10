@@ -20,7 +20,7 @@ import { applyClientTable } from "@/hooks/use-client-table.hook"
 import { useUrlFilter } from "@/hooks/use-url-filter.hook"
 import { useUrlTableState } from "@/hooks/use-url-table-state.hook"
 import { formatDate, formatPhoneIntl } from "@/lib/format"
-import { Can } from "@/lib/scopes"
+import { Can, useHasScope } from "@/lib/scopes"
 
 type ActiveFilter = "all" | "active" | "inactive"
 
@@ -83,6 +83,7 @@ const columns: DataTableColumn<Operator>[] = [
 
 export default function OperatorsPage() {
   const router = useRouter()
+  const canDelete = useHasScope()("operators:delete")
   const [situacao, setSituacao] = useUrlFilter("situacao", "all")
   const activeFilter: ActiveFilter = (["all", "active", "inactive"] as const).includes(
     situacao as ActiveFilter,
@@ -178,10 +179,16 @@ export default function OperatorsPage() {
             getRowId={(operator) => operator.id}
             onRowClick={(operator) => router.push(`/operators/${operator.id}`)}
             onEdit={(operator) => router.push(`/operators/${operator.id}`)}
-            onDelete={async (operator) => {
-              await deleteOperator.mutateAsync(operator.id)
-            }}
-            deleteConfirmTitle={(operator) => `Excluir operador "${operator.fullName}"?`}
+            onDelete={
+              canDelete
+                ? async (operator) => {
+                    await deleteOperator.mutateAsync(operator.id)
+                  }
+                : undefined
+            }
+            canDelete={(operator) => operator.isActive}
+            deleteLabel="Desativar"
+            deleteConfirmTitle={(operator) => `Desativar operador "${operator.fullName}"?`}
             deleteConfirmDescription={(operator) =>
               `O operador ${operator.fullName} (${operator.code}) deixará de aparecer nas listas.`
             }

@@ -15,9 +15,11 @@ function fetchRecentProposals(limit: number, status?: string): Promise<CreditPro
 export function useRecentProposals(
   limit: number,
   status?: string,
+  enabled = true,
 ): UseQueryResult<CreditProposal[], Error> {
   return useQuery({
     queryKey: ["proposals", "recent", { limit, status }],
     queryFn: () => fetchRecentProposals(limit, status),
+    enabled,
   })
 }

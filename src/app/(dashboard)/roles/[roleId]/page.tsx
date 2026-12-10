@@ -11,6 +11,7 @@ import { DetailList } from "@/components/detail-list"
 import { ErrorNote } from "@/components/error-note"
 import { Loading } from "@/components/loading"
 import { PageHeader } from "@/components/page-header"
+import { ReactivateSection } from "@/components/reactivate-section"
 import { RoleForm, type RoleFormInitialValues, type RoleSubmitValues } from "@/components/role-form"
 import { StatusBadge } from "@/components/status-badge"
 import { useDeleteRole, useRoleById, useUpdateRole } from "@/features/roles"
@@ -151,17 +152,30 @@ export default function RoleDetailPage({ params }: { params: Promise<{ roleId: s
                   <Card.Title className="text-destructive">Zona de perigo</Card.Title>
                 </Card.Header>
                 <Card.Content>
-                  <p className="mb-4 text-sm text-muted-foreground">
-                    Desativar o perfil tira estas permissões dos usuários vinculados.
-                  </p>
-                  <Button
-                    variant="destructive"
-                    disabled={!role.isActive || deleteRole.isPending}
-                    onClick={() => setConfirmOpen(true)}
-                  >
-                    <Trash2Icon />
-                    Desativar perfil
-                  </Button>
+                  {role.isActive ? (
+                    <>
+                      <p className="mb-4 text-sm text-muted-foreground">
+                        Desativar o perfil tira estas permissões dos usuários vinculados.
+                      </p>
+                      <Button
+                        variant="destructive"
+                        disabled={!role.isActive || deleteRole.isPending}
+                        onClick={() => setConfirmOpen(true)}
+                      >
+                        <Trash2Icon />
+                        Desativar perfil
+                      </Button>
+                    </>
+                  ) : (
+                    <ReactivateSection
+                      description="Reativar o perfil devolve estas permissões aos usuários vinculados."
+                      label="Reativar perfil"
+                      pending={updateRole.isPending}
+                      onReactivate={() =>
+                        void updateRole.mutateAsync({ id: role.id, input: { is_active: true } })
+                      }
+                    />
+                  )}
                 </Card.Content>
               </Card>
             </Can>

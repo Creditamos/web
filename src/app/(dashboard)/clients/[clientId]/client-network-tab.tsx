@@ -9,7 +9,7 @@ import { ErrorNote } from "@/components/error-note"
 import { StatusBadge } from "@/components/status-badge"
 import { type Client, useClientDependents, useDeleteClient } from "@/features/clients"
 import { formatPhoneIntl, maskDocument } from "@/lib/format"
-import { Can } from "@/lib/scopes"
+import { Can, useHasScope } from "@/lib/scopes"
 
 function getColumns(clientId: string): DataTableColumn<Client>[] {
   return [
@@ -97,6 +97,7 @@ function getColumns(clientId: string): DataTableColumn<Client>[] {
 
 export function ClientNetworkTab({ clientId }: { clientId: string }) {
   const router = useRouter()
+  const canDelete = useHasScope()("clients:delete")
   const { data: dependents, isLoading, error } = useClientDependents(clientId)
   const deleteClient = useDeleteClient()
 
@@ -137,12 +138,18 @@ export function ClientNetworkTab({ clientId }: { clientId: string }) {
         getRowId={(client) => client.id}
         onRowClick={(client) => router.push(`/clients/${client.id}`)}
         onEdit={(client) => router.push(`/clients/${client.id}`)}
-        onDelete={async (client) => {
-          await deleteClient.mutateAsync(client.id)
-        }}
-        deleteConfirmTitle={(client) => `Excluir "${client.name}"?`}
+        onDelete={
+          canDelete
+            ? async (client) => {
+                await deleteClient.mutateAsync(client.id)
+              }
+            : undefined
+        }
+        canDelete={(client) => client.isActive !== false}
+        deleteLabel="Desativar"
+        deleteConfirmTitle={(client) => `Desativar "${client.name}"?`}
         deleteConfirmDescription={(client) =>
-          `O parceiro/cliente ${client.name} (${client.code}) será excluído definitivamente.`
+          `${client.name} (${client.code}) sai das buscas e não recebe novas propostas. O histórico continua guardado e o cadastro pode ser reativado depois.`
         }
         sortKey="name"
         sortDirection="asc"

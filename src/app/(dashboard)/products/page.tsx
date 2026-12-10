@@ -12,6 +12,7 @@ import { PageHeader } from "@/components/page-header"
 import { Pagination } from "@/components/pagination"
 import { SearchInput } from "@/components/search-input"
 import { SectionTabs } from "@/components/section-tabs"
+import { SegmentedControl } from "@/components/segmented-control"
 import { TablePanel } from "@/components/table-panel"
 import { TableSkeleton } from "@/components/table-skeleton"
 import { Tag } from "@/components/tag"
@@ -19,8 +20,9 @@ import { type CreditProduct, useDeleteProduct, useProducts } from "@/features/pr
 import { applyClientTable } from "@/hooks/use-client-table.hook"
 import { useUrlFilter } from "@/hooks/use-url-filter.hook"
 import { useUrlTableState } from "@/hooks/use-url-table-state.hook"
+import { ACTIVE_FILTER_OPTIONS, matchesActiveFilter, useActiveFilter } from "@/lib/active-filter"
 import { formatDate } from "@/lib/format"
-import { Can } from "@/lib/scopes"
+import { Can, useHasScope } from "@/lib/scopes"
 
 // Figma T10: Produto ↑ · Fornecedor · Classificação · Público · Criado em · Ações.
 function audienceLabel(product: CreditProduct): string {
@@ -66,10 +68,12 @@ const columns: DataTableColumn<CreditProduct>[] = [
 
 export default function ProductsPage() {
   const router = useRouter()
+  const canDelete = useHasScope()("products:delete")
   const { data: products, isLoading, error } = useProducts()
   const deleteProduct = useDeleteProduct()
   const { state, setSearch, toggleSort, setPage } = useUrlTableState({ sortKey: "name" })
   const [supplierFilter, setSupplierFilter] = useUrlFilter("fornecedor")
+  const [situacao, setSituacao] = useActiveFilter()
 
   // Filtro por ID do fornecedor (P26): nomes iguais não se misturam.
   const supplierOptions = [
@@ -81,7 +85,9 @@ export default function ProductsPage() {
   ]
     .map(([value, label]) => ({ value, label }))
     .sort((a, b) => a.label.localeCompare(b.label, "pt-BR"))
-  const items = (products ?? []).filter((p) => !supplierFilter || p.supplierId === supplierFilter)
+  const items = (products ?? []).filter(
+    (p) => (!supplierFilter || p.supplierId === supplierFilter) && matchesActiveFilter(p, situacao),
+  )
   const { rows, totalItems, totalPages, page, pageSize } = applyClientTable({
     items,
     state,
@@ -121,6 +127,12 @@ export default function ProductsPage() {
                 setSupplierFilter(value)
               }}
             />
+            <SegmentedControl
+              options={ACTIVE_FILTER_OPTIONS}
+              value={situacao}
+              onValueChange={setSituacao}
+              aria-label="Filtrar por status"
+            />
           </>
         }
         footer={
@@ -137,11 +149,11 @@ export default function ProductsPage() {
           <TableSkeleton />
         ) : error ? (
           <ErrorNote>Não foi possível carregar os produtos. {error.message}</ErrorNote>
-        ) : items.length === 0 ? (
+        ) : (products ?? []).length === 0 ? (
           <EmptyState
             icon={<PackageIcon className="size-5" />}
-            title="Nenhum produto ativo"
-            description="Os produtos ativos do portfólio aparecerão aqui."
+            title="Nenhum produto cadastrado"
+            description="Os produtos do portfólio aparecerão aqui."
             actions={
               <Can scope="products:create">
                 <Link href="/products/new">
@@ -157,7 +169,11 @@ export default function ProductsPage() {
           <EmptyState
             icon={<SearchIcon className="size-5" />}
             title="Nenhum resultado encontrado"
-            description={`Não encontramos produtos para “${state.search}”.`}
+            description={
+              state.search
+                ? `Não encontramos produtos para “${state.search}”.`
+                : "Nenhum produto corresponde aos filtros escolhidos."
+            }
           />
         ) : (
           <DataTable
@@ -166,9 +182,15 @@ export default function ProductsPage() {
             getRowId={(product) => product.id}
             onRowClick={(product) => router.push(`/products/${product.id}`)}
             onEdit={(product) => router.push(`/products/${product.id}`)}
-            onDelete={async (product) => {
-              await deleteProduct.mutateAsync(product.id)
-            }}
+            onDelete={
+              canDelete
+                ? async (product) => {
+                    await deleteProduct.mutateAsync(product.id)
+                  }
+                : undefined
+            }
+            canDelete={(product) => product.isActive !== false}
+            deleteLabel="Desativar"
             deleteConfirmTitle={(product) => `Desativar produto "${product.name}"?`}
             deleteConfirmDescription={(product) =>
               `O produto "${product.name}" (${product.code}) deixará de estar ativo nas propostas.`

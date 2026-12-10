@@ -4,7 +4,8 @@ import type { ProposalStatusEnum } from "./interfaces/credit-proposal.interface"
 export type StatusTone = "success" | "warning" | "pending" | "danger" | "info" | "muted"
 
 export const PROPOSAL_STATUS_LABELS: Record<ProposalStatusEnum, string> = {
-  PENDING: "Pendente",
+  // P56: proposta recém-criada; "Pendente" se confundia com "Aguardando informações".
+  PENDING: "Nova",
   AWAITING_ACCEPTANCE: "Aguardando aceite",
   SUBMITTED: "Enviada ao banco",
   AWAITING_OPERATOR: "Aguardando operador",

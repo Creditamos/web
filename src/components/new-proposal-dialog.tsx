@@ -1,6 +1,5 @@
 "use client"
 
-import { isAxiosError } from "axios"
 import { useRouter } from "next/navigation"
 import { type ReactNode, useEffect, useState } from "react"
 
@@ -20,6 +19,7 @@ import {
 import { useOperators } from "@/features/operators"
 import { useProducts } from "@/features/products"
 import { useCreateProposal } from "@/features/proposals"
+import { ApiError } from "@/lib/axios"
 
 // ---------- máscaras ----------
 
@@ -50,6 +50,11 @@ function maskPhoneInput(value: string): string {
   if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`
   if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`
   return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`
+}
+
+/** Telefone sem o 55 do país, como o campo mostra (o cadastro pode guardar com 55). */
+function nationalPhone(value: string): string {
+  return digits(value).replace(/^55(?=\d{10,11}$)/, "")
 }
 
 function maskCurrencyInput(value: string): string {
@@ -132,7 +137,7 @@ export function NewProposalDialog({ open, onOpenChange }: NewProposalDialogProps
   const personType = docDigits.length === 14 ? "CORPORATE" : "INDIVIDUAL"
 
   const lookupNotFound =
-    lookup.isError && isAxiosError(lookup.error) && lookup.error.response?.status === 404
+    lookup.isError && lookup.error instanceof ApiError && lookup.error.status === 404
   const lookupFailed = lookup.isError && !lookupNotFound
   const lookupState: LookupState = !lookupDoc
     ? "idle"
@@ -201,11 +206,6 @@ export function NewProposalDialog({ open, onOpenChange }: NewProposalDialogProps
     const phoneDigits = digits(phone)
 
     try {
-      if (client && phoneDigits !== digits(client.phone ?? "")) {
-        // T08: o WhatsApp mudou — atualiza o cadastro.
-        await updateClient.mutateAsync({ id: client.id, input: { phone: phoneDigits } })
-      }
-
       const proposal = await createProposal.mutateAsync({
         client_document: client?.documentNumber ?? docDigits,
         product_id: productId,
@@ -226,6 +226,14 @@ export function NewProposalDialog({ open, onOpenChange }: NewProposalDialogProps
               }
             : undefined,
       })
+      if (client && phoneDigits !== nationalPhone(client.phone ?? "")) {
+        // T08: o WhatsApp mudou — atualiza o cadastro (o 55 não conta como mudança). P44: só depois de a proposta
+        // existir, para uma proposta recusada não alterar o cliente. A proposta já
+        // está criada; se só a troca do telefone falhar, segue para ela mesmo assim.
+        await updateClient
+          .mutateAsync({ id: client.id, input: { phone: phoneDigits } })
+          .catch(() => undefined)
+      }
       // Não chama onOpenChange(false): a navegação desmonta o modal (evita voltar para /proposals).
       router.push(`/proposals/${proposal.id}`)
     } catch (err) {

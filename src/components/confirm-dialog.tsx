@@ -11,7 +11,7 @@ interface ConfirmDialogProps {
   confirmLabel?: string
   loading?: boolean
   destructive?: boolean
-  onConfirm: () => void
+  onConfirm: () => unknown
   onOpenChange: (open: boolean) => void
 }
 
@@ -26,25 +26,41 @@ export function ConfirmDialog({
   onOpenChange,
 }: ConfirmDialogProps) {
   const [pending, setPending] = useState<boolean>(false)
+  const [error, setError] = useState<string | null>(null)
 
+  // P50: se a ação falhar, a mensagem aparece no próprio modal (antes virava
+  // erro não tratado na página e o modal fechava sem explicar nada).
   const handleConfirm = async () => {
     setPending(true)
+    setError(null)
     try {
       await onConfirm()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Não foi possível concluir a ação.")
     } finally {
       setPending(false)
     }
   }
 
+  const handleOpenChange = (next: boolean) => {
+    if (!next) setError(null)
+    onOpenChange(next)
+  }
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <Dialog.Content showCloseButton className="max-w-md">
         <Dialog.Header>
           <Dialog.Title>{title}</Dialog.Title>
           {description ? <Dialog.Description>{description}</Dialog.Description> : null}
         </Dialog.Header>
+        {error ? (
+          <p role="alert" className="text-sm text-status-rejected-fg">
+            {error}
+          </p>
+        ) : null}
         <Dialog.Footer className="mt-2">
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+          <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>
             Cancelar
           </Button>
           <Button
