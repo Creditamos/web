@@ -8,6 +8,7 @@ import { Input } from "@/components/input"
 import { NativeSelect } from "@/components/select-native"
 import type { OperatorSubmitValues } from "@/features/operators"
 import { useSuppliers } from "@/features/suppliers"
+import { maskCpfInput, maskPhoneInput } from "@/lib/format"
 
 export interface OperatorFormInitialValues {
   supplier_id?: string
@@ -33,6 +34,13 @@ function cleanDigits(value: string | undefined): string | undefined {
   return digits || undefined
 }
 
+/** O campo mostra só o número nacional; a API guarda com DDI 55, como no seed. */
+function phoneWithCountryCode(value: string | undefined): string | undefined {
+  const digits = cleanDigits(value)
+  if (!digits) return undefined
+  return digits.length <= 11 ? `55${digits}` : digits
+}
+
 function cleanOptional(value: string | undefined): string | undefined {
   const trimmed = (value ?? "").trim()
   return trimmed || undefined
@@ -55,8 +63,8 @@ export function OperatorForm({
   const [supplierId, setSupplierId] = useState(initialValues?.supplier_id ?? "")
   const [code, setCode] = useState(initialValues?.code ?? "")
   const [fullName, setFullName] = useState(initialValues?.full_name ?? "")
-  const [cpf, setCpf] = useState(initialValues?.cpf ?? "")
-  const [phone, setPhone] = useState(initialValues?.phone ?? "")
+  const [cpf, setCpf] = useState(maskCpfInput(initialValues?.cpf ?? ""))
+  const [phone, setPhone] = useState(maskPhoneInput(initialValues?.phone ?? ""))
   const [email, setEmail] = useState(initialValues?.email ?? "")
   const [rg, setRg] = useState(initialValues?.rg ?? "")
   const [birthDate, setBirthDate] = useState(initialValues?.birth_date ?? "")
@@ -68,7 +76,7 @@ export function OperatorForm({
       code,
       full_name: fullName,
       cpf: cleanDigits(cpf) ?? "",
-      phone: cleanDigits(phone),
+      phone: phoneWithCountryCode(phone),
       email: cleanOptional(email),
       rg: cleanOptional(rg),
       birth_date: cleanOptional(birthDate),
@@ -129,7 +137,7 @@ export function OperatorForm({
             <Input
               id="operator-cpf"
               value={cpf}
-              onChange={(e) => setCpf(e.target.value)}
+              onChange={(e) => setCpf(maskCpfInput(e.target.value))}
               required
               inputMode="numeric"
               maxLength={14}
@@ -141,9 +149,9 @@ export function OperatorForm({
             <Input
               id="operator-phone"
               value={phone}
-              onChange={(e) => setPhone(e.target.value)}
+              onChange={(e) => setPhone(maskPhoneInput(e.target.value))}
               inputMode="tel"
-              maxLength={20}
+              maxLength={15}
               placeholder="(11) 99999-0000"
             />
           </FormField>

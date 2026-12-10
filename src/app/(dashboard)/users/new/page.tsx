@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { BackLink } from "@/components/back-link"
+import { Card } from "@/components/Card"
 import { PageHeader } from "@/components/page-header"
 import { UserForm, type UserSubmitValues } from "@/components/user-form"
 import { type CreateUserInput, useCreateUser } from "@/features/users"
@@ -39,14 +40,26 @@ export default function NewUserPage() {
         title="Novo usuário"
         description="Crie uma conta de acesso ao painel com os perfis desejados."
       />
-      <div className="max-w-3xl">
-        <UserForm
-          submitLabel="Criar usuário"
-          submitting={createUser.isPending}
-          error={error}
-          passwordRequired
-          onSubmit={handleSubmit}
-        />
+      <div className="grid gap-6 lg:grid-cols-3">
+        <Card className="lg:col-span-2">
+          <Card.Header>
+            <div>
+              <Card.Title>Dados de acesso</Card.Title>
+              <Card.Description>
+                O usuário entra no painel com este e-mail e senha.
+              </Card.Description>
+            </div>
+          </Card.Header>
+          <Card.Content>
+            <UserForm
+              submitLabel="Criar usuário"
+              submitting={createUser.isPending}
+              error={error}
+              passwordRequired
+              onSubmit={handleSubmit}
+            />
+          </Card.Content>
+        </Card>
       </div>
     </div>
   )

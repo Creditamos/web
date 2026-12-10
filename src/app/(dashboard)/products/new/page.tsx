@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { BackLink } from "@/components/back-link"
+import { Card } from "@/components/Card"
 import { PageHeader } from "@/components/page-header"
 import { ProductForm } from "@/components/product-form"
 import { type CreateProductInput, useCreateProduct } from "@/features/products"
@@ -29,13 +30,23 @@ export default function NewProductPage() {
         title="Novo produto"
         description="Cadastre um produto de crédito associado a um fornecedor/banco parceiro."
       />
-      <div className="max-w-3xl">
-        <ProductForm
-          submitLabel="Criar produto"
-          submitting={createProduct.isPending}
-          error={error}
-          onSubmit={handleSubmit}
-        />
+      <div className="grid gap-6 lg:grid-cols-3">
+        <Card className="lg:col-span-2">
+          <Card.Header>
+            <div>
+              <Card.Title>Dados do produto</Card.Title>
+              <Card.Description>Os campos sem “opcional” são obrigatórios.</Card.Description>
+            </div>
+          </Card.Header>
+          <Card.Content>
+            <ProductForm
+              submitLabel="Criar produto"
+              submitting={createProduct.isPending}
+              error={error}
+              onSubmit={handleSubmit}
+            />
+          </Card.Content>
+        </Card>
       </div>
     </div>
   )
