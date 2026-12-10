@@ -392,13 +392,9 @@ function AccordionNode({
           confirmLabel="Excluir"
           destructive
           onConfirm={async () => {
-            try {
-              await deleteClassification.mutateAsync({ kind: deleting.kind, id: deleting.node.id })
-            } catch (err) {
-              onError(err instanceof Error ? err.message : "Falha ao excluir.")
-            } finally {
-              setDeleting(null)
-            }
+            // Erro (ex.: classe com clientes, P50) aparece no próprio modal.
+            await deleteClassification.mutateAsync({ kind: deleting.kind, id: deleting.node.id })
+            setDeleting(null)
           }}
         />
       ) : null}
