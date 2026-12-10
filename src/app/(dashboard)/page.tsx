@@ -40,7 +40,8 @@ const RECENT_TABS: Array<{ value: string; label: string; statuses?: ProposalStat
     label: "Em análise",
     statuses: ["PENDING", "REVIEW", "SUBMITTED", "AWAITING_OPERATOR"],
   },
-  { value: "pending", label: "Pendentes", statuses: ["PENDING_INFO"] },
+  // P56: mesmo nome do status e do card (antes "Pendentes" × status "Pendente").
+  { value: "pending", label: "Aguardando informações", statuses: ["PENDING_INFO"] },
   { value: "approved", label: "Aprovadas", statuses: ["APPROVED"] },
 ]
 
@@ -151,9 +152,9 @@ export default function DashboardPage(): JSX.Element {
           trend
         />
         <StatCard
-          label="Pendências"
+          label="Aguardando dados"
           value={summaryLoading ? "—" : (summary?.pending ?? 0)}
-          hint="Aguardando informações"
+          hint="Status “Aguardando informações”"
         />
       </div>
 
