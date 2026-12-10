@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { BackLink } from "@/components/back-link"
+import { Card } from "@/components/Card"
 import { OperatorForm } from "@/components/operator-form"
 import { PageHeader } from "@/components/page-header"
 import type { OperatorSubmitValues } from "@/features/operators"
@@ -30,13 +31,23 @@ export default function NewOperatorPage() {
         title="Novo operador"
         description="Cadastre um operador de banco para indicar nas propostas de crédito."
       />
-      <div className="max-w-3xl">
-        <OperatorForm
-          submitLabel="Criar operador"
-          submitting={createOperator.isPending}
-          error={error}
-          onSubmit={handleSubmit}
-        />
+      <div className="grid gap-6 lg:grid-cols-3">
+        <Card className="lg:col-span-2">
+          <Card.Header>
+            <div>
+              <Card.Title>Dados do operador</Card.Title>
+              <Card.Description>Os campos sem “opcional” são obrigatórios.</Card.Description>
+            </div>
+          </Card.Header>
+          <Card.Content>
+            <OperatorForm
+              submitLabel="Criar operador"
+              submitting={createOperator.isPending}
+              error={error}
+              onSubmit={handleSubmit}
+            />
+          </Card.Content>
+        </Card>
       </div>
     </div>
   )

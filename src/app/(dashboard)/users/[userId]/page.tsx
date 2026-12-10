@@ -9,13 +9,22 @@ import { Card } from "@/components/Card"
 import { ConfirmDialog } from "@/components/confirm-dialog"
 import { DetailList } from "@/components/detail-list"
 import { ErrorNote } from "@/components/error-note"
+import { InviteLink } from "@/components/invite-link"
 import { Loading } from "@/components/loading"
 import { PageHeader } from "@/components/page-header"
 import { ReactivateSection } from "@/components/reactivate-section"
 import { StatusBadge } from "@/components/status-badge"
 import { UserForm, type UserSubmitValues } from "@/components/user-form"
-import { useDeleteUser, useUpdateUser, useUserById } from "@/features/users"
-import { formatDate } from "@/lib/format"
+import {
+  type InviteResult,
+  isInviteExpired,
+  useDeleteUser,
+  useResendInvite,
+  userStatusBadge,
+  useUpdateUser,
+  useUserById,
+} from "@/features/users"
+import { formatDate, formatDateTime } from "@/lib/format"
 import { Can } from "@/lib/scopes"
 import { useAuth } from "@/providers/auth.provider"
 
@@ -26,6 +35,9 @@ export default function UserDetailPage({ params }: { params: Promise<{ userId: s
   const { data: user, isLoading, error } = useUserById(userId)
   const updateUser = useUpdateUser()
   const deleteUser = useDeleteUser()
+  const resendInvite = useResendInvite()
+  const [inviteResult, setInviteResult] = useState<InviteResult | null>(null)
+  const [inviteError, setInviteError] = useState<string | null>(null)
 
   const [formError, setFormError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
@@ -49,6 +61,17 @@ export default function UserDetailPage({ params }: { params: Promise<{ userId: s
   }
 
   const isSelf = admin?.id === user.id
+  const badge = userStatusBadge(user)
+  const invitePending = user.status === "invited"
+
+  const handleResendInvite = async () => {
+    setInviteError(null)
+    try {
+      setInviteResult(await resendInvite.mutateAsync(user.id))
+    } catch (err) {
+      setInviteError(err instanceof Error ? err.message : "Não foi possível reenviar o convite.")
+    }
+  }
 
   const handleSubmit = async (values: UserSubmitValues) => {
     setFormError(null)
@@ -73,11 +96,7 @@ export default function UserDetailPage({ params }: { params: Promise<{ userId: s
         breadcrumb={<BackLink href="/users" label="Usuários" />}
         title={user.name}
         description={`${user.email}${isSelf ? " · esta é a sua conta" : ""}`}
-        actions={
-          <StatusBadge tone={user.isActive ? "success" : "muted"}>
-            {user.isActive ? "Ativo" : "Inativo"}
-          </StatusBadge>
-        }
+        actions={<StatusBadge tone={badge.tone}>{badge.label}</StatusBadge>}
       />
 
       <div className="grid gap-6 lg:grid-cols-3">
@@ -123,13 +142,52 @@ export default function UserDetailPage({ params }: { params: Promise<{ userId: s
                   },
                   {
                     label: "Último acesso",
-                    value: user.lastLoginAt ? formatDate(user.lastLoginAt) : "Nunca",
+                    value: user.lastLoginAt
+                      ? formatDate(user.lastLoginAt)
+                      : invitePending
+                        ? "—"
+                        : "Nunca",
                   },
                   { label: "Criado em", value: formatDate(user.createdAt) },
                 ]}
               />
             </Card.Content>
           </Card>
+
+          {invitePending && user.isActive ? (
+            <Can scope="users:create">
+              <Card>
+                <Card.Header>
+                  <div>
+                    <Card.Title>Convite</Card.Title>
+                    <Card.Description>
+                      {isInviteExpired(user)
+                        ? "O convite expirou. Reenvie para gerar um link novo."
+                        : `Aguardando a pessoa criar a senha. O link vale até ${formatDateTime(user.inviteExpiresAt)}.`}
+                    </Card.Description>
+                  </div>
+                </Card.Header>
+                <Card.Content className="flex flex-col gap-4">
+                  {inviteResult ? <InviteLink result={inviteResult} stacked /> : null}
+                  {inviteError ? (
+                    <p role="alert" className="text-sm text-status-rejected-fg">
+                      {inviteError}
+                    </p>
+                  ) : null}
+                  <Button
+                    variant="outline"
+                    disabled={resendInvite.isPending}
+                    onClick={() => void handleResendInvite()}
+                  >
+                    {resendInvite.isPending ? "Reenviando..." : "Reenviar convite"}
+                  </Button>
+                  <p className="text-xs text-text-secondary">
+                    Reenviar gera um link novo; o link anterior deixa de funcionar.
+                  </p>
+                </Card.Content>
+              </Card>
+            </Can>
+          ) : null}
 
           <Can scope="users:delete">
             <Card>
@@ -140,7 +198,9 @@ export default function UserDetailPage({ params }: { params: Promise<{ userId: s
                 {user.isActive ? (
                   <>
                     <p className="mb-4 text-sm text-muted-foreground">
-                      Desativar o usuário revoga o acesso ao painel imediatamente.
+                      {invitePending
+                        ? "Desativar o usuário cancela o convite: o link deixa de funcionar."
+                        : "Desativar o usuário revoga o acesso ao painel imediatamente."}
                     </p>
                     <Button
                       variant="destructive"

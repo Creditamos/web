@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { BackLink } from "@/components/back-link"
+import { Card } from "@/components/Card"
 import { PageHeader } from "@/components/page-header"
 import { RoleForm, type RoleSubmitValues } from "@/components/role-form"
 import { useCreateRole } from "@/features/roles"
@@ -29,13 +30,23 @@ export default function NewRolePage() {
         title="Novo perfil"
         description="Defina o que este perfil pode ver e fazer no painel."
       />
-      <div className="max-w-3xl">
-        <RoleForm
-          submitLabel="Criar perfil"
-          submitting={createRole.isPending}
-          error={error}
-          onSubmit={handleSubmit}
-        />
+      <div className="grid gap-6 lg:grid-cols-3">
+        <Card className="lg:col-span-2">
+          <Card.Header>
+            <div>
+              <Card.Title>Dados do perfil</Card.Title>
+              <Card.Description>Dê um nome ao perfil e marque as permissões.</Card.Description>
+            </div>
+          </Card.Header>
+          <Card.Content>
+            <RoleForm
+              submitLabel="Criar perfil"
+              submitting={createRole.isPending}
+              error={error}
+              onSubmit={handleSubmit}
+            />
+          </Card.Content>
+        </Card>
       </div>
     </div>
   )

@@ -41,6 +41,8 @@ const RESOURCE_LABELS: Record<string, string> = {
   operators: "Operadores",
   users: "Usuários",
   roles: "Perfis",
+  leads: "Contatos",
+  whatsapp: "WhatsApp",
 }
 const RESOURCE_ORDER = Object.keys(RESOURCE_LABELS)
 const ACTION_LABELS: Record<string, string> = {
@@ -50,6 +52,7 @@ const ACTION_LABELS: Record<string, string> = {
   delete: "Excluir",
   approve: "Aprovar",
   reject: "Recusar",
+  manage: "Gerenciar",
 }
 const ACTION_ORDER = Object.keys(ACTION_LABELS)
 
@@ -127,7 +130,7 @@ export function RoleForm({
               required
               maxLength={50}
               disabled={scopesLocked}
-              placeholder="ex.: SUPPORT"
+              placeholder="SUPORTE"
               className="font-mono"
             />
           </FormField>
@@ -156,10 +159,13 @@ export function RoleForm({
         {groupedScopes.length === 0 ? (
           <p className="text-sm text-muted-foreground">Nenhuma permissão disponível.</p>
         ) : (
-          <div className="space-y-5">
+          <div className="divide-y divide-border rounded-lg border border-border">
             {groupedScopes.map(([resource, resourceScopes]) => (
-              <div key={resource} className="space-y-2">
-                <h3 className="text-xs font-semibold text-text-secondary">
+              <div
+                key={resource}
+                className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:gap-4"
+              >
+                <h3 className="text-sm font-medium text-text-primary sm:w-32 sm:shrink-0">
                   {RESOURCE_LABELS[resource] ?? resource}
                 </h3>
                 <div className="flex flex-wrap gap-1.5">

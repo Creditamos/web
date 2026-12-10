@@ -165,7 +165,7 @@ export default function DashboardPage(): JSX.Element {
       />
 
       {canReadProposals ? (
-        <TablePanel className="mt-10 pt-[29px]">
+        <TablePanel className="mt-10 pt-[29px] sm:pt-[29px]">
           <div className="flex items-center justify-between gap-4">
             <h2 className="text-base leading-5 font-semibold text-text-primary">
               Propostas recentes
