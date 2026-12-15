@@ -2,6 +2,7 @@ import type { ProposalEvent, ProposalEventType } from "./interfaces/credit-propo
 
 export const PROPOSAL_EVENT_LABELS: Record<ProposalEventType, string> = {
   PROPOSAL_CREATED: "Proposta registrada (WhatsApp)",
+  PARTNER_TERM_ACCEPTED: "Parceiro assinou o termo da indicação",
   ACCEPTANCE_SENT: "Link de aceite enviado ao cliente",
   CLIENT_ACCEPTED: "Cliente aceitou a proposta",
   CLIENT_DECLINED: "Cliente recusou a proposta",
@@ -30,6 +31,19 @@ export function proposalEventSummary(event: ProposalEvent): string | null {
   if (!payload) return null
 
   switch (event.type) {
+    case "PARTNER_TERM_ACCEPTED": {
+      // F08: prova do aceite do parceiro (telefone, IP e assinatura usada).
+      const parts = [
+        textValue(payload.phone) ? `Telefone ${payload.phone}` : null,
+        textValue(payload.ip) ? `IP ${payload.ip}` : null,
+        payload.signature === "saved"
+          ? "assinatura salva"
+          : payload.signature === "new"
+            ? "assinatura nova"
+            : null,
+      ].filter(Boolean)
+      return parts.length ? parts.join(" · ") : null
+    }
     case "PORTAL_RESPONSE": {
       const decision = textValue(payload.decision)
       const reference = textValue(payload.reference)

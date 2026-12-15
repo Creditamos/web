@@ -11,6 +11,7 @@ export type ProposalStatusEnum =
 
 export type ProposalEventType =
   | "PROPOSAL_CREATED"
+  | "PARTNER_TERM_ACCEPTED"
   | "ACCEPTANCE_SENT"
   | "CLIENT_ACCEPTED"
   | "CLIENT_DECLINED"
