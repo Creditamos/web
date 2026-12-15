@@ -38,6 +38,7 @@ import {
 import {
   formatCurrency,
   formatDate,
+  formatDateOnly,
   formatDateTime,
   formatPhoneIntl,
   maskDocument,
@@ -215,6 +216,9 @@ export default function ClientDetailPage({ params }: { params: Promise<{ clientI
                   { label: "Documento", value: maskDocument(client.documentNumber) },
                   { label: "Telefone", value: formatPhoneIntl(client.phone) },
                   { label: "E-mail", value: client.email ?? "—" },
+                  ...(client.birthDate
+                    ? [{ label: "Data de nascimento", value: formatDateOnly(client.birthDate) }]
+                    : []),
                   { label: "Criado em", value: formatDate(client.createdAt) },
                 ]}
               />

@@ -24,6 +24,8 @@ export interface Client {
   name: string
   phone: string | null
   email: string | null
+  /** F12: data de nascimento (AAAA-MM-DD), pedida pelo bot. */
+  birthDate?: string | null
   bankCode: string | null
   agency: string | null
   account: string | null
