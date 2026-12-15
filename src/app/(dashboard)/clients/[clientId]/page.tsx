@@ -47,6 +47,7 @@ import { Can } from "@/lib/scopes"
 type ClientTab = "overview" | "organization" | "proposals" | "network" | "documents"
 
 import { ClientNetworkTab } from "./client-network-tab"
+import { ClientProductLinesCard } from "./client-product-lines-card"
 
 function toFormValues(client: Client): ClientFormInitialValues {
   return {
@@ -161,6 +162,8 @@ export default function ClientDetailPage({ params }: { params: Promise<{ clientI
     client.subclass?.code === "1.10" ||
     client.subclass?.code === "1.11"
   const hasNetwork = isCorporate || isRepresentative || Boolean(client.hasDependents)
+  // Mesma regra do bot: classe 2 (Parceiro) ou subclasse 1.11 (Parceiro Master).
+  const isPartner = client.class?.code === "2" || client.subclass?.code === "1.11"
 
   const displayTabs = [
     { id: "overview" as ClientTab, label: "Visão geral" },
@@ -257,6 +260,9 @@ export default function ClientDetailPage({ params }: { params: Promise<{ clientI
               />
             </Card.Content>
           </Card>
+
+          {/* F23: parceiros escolhem aqui os produtos que podem indicar pelo WhatsApp. */}
+          {isPartner ? <ClientProductLinesCard clientId={client.id} /> : null}
 
           {/* P12: mesma Zona de perigo das outras telas; antes "Desativar" ficava no cabeçalho e agia sem confirmação. */}
           <Can scope="clients:update">
