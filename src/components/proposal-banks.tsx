@@ -8,6 +8,7 @@ import { ConfirmDialog } from "@/components/confirm-dialog"
 import { Dialog } from "@/components/Dialog"
 import { Label } from "@/components/label"
 import { NativeSelect } from "@/components/select-native"
+import { StageInputDialog } from "@/components/stage-input-dialog"
 import { Tag } from "@/components/tag"
 import { useLineOrder } from "@/features/products"
 import {
@@ -163,13 +164,17 @@ export function ProposalBanks({ proposal }: { proposal: CreditProposal }) {
         ) : null}
       </Card.Content>
 
-      <ConfirmDialog
+      <StageInputDialog
+        kind="amount"
         open={dialog === "approve"}
-        title={`${pending?.supplierName ?? "O banco"} aprovou?`}
-        description="A proposta será aprovada e o cliente e o parceiro serão avisados."
+        title={`${pending?.supplierName ?? "O banco"} aprovou`}
+        description="Informe o valor aprovado. O parceiro e o cliente recebem o aviso de aprovação."
         confirmLabel="Registrar aprovação"
-        onConfirm={() => run({ kind: "decision", decision: "approve" })}
-        onOpenChange={() => setDialog(null)}
+        defaultAmount={Number(proposal.requestedAmount) || undefined}
+        onConfirm={(approvedAmount) =>
+          run({ kind: "decision", decision: "approve", approvedAmount })
+        }
+        onOpenChange={(open) => (open ? undefined : setDialog(null))}
       />
       <ConfirmDialog
         open={dialog === "next"}

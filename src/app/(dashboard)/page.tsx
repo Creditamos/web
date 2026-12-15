@@ -41,8 +41,12 @@ const RECENT_TABS: Array<{ value: string; label: string; statuses?: ProposalStat
     statuses: ["PENDING", "REVIEW", "SUBMITTED", "AWAITING_OPERATOR"],
   },
   // P56: mesmo nome do status e do card (antes "Pendentes" × status "Pendente").
-  { value: "pending", label: "Aguardando informações", statuses: ["PENDING_INFO"] },
-  { value: "approved", label: "Aprovadas", statuses: ["APPROVED"] },
+  { value: "pending", label: "Documentos pendentes", statuses: ["PENDING_INFO"] },
+  {
+    value: "approved",
+    label: "Aprovadas",
+    statuses: ["APPROVED", "CONTRACT_SENT", "CREDIT_RELEASED"],
+  },
 ]
 
 const recentProposalColumns: DataTableColumn<CreditProposal>[] = [
@@ -154,7 +158,7 @@ export default function DashboardPage(): JSX.Element {
         <StatCard
           label="Aguardando dados"
           value={summaryLoading ? "—" : (summary?.pending ?? 0)}
-          hint="Status “Aguardando informações”"
+          hint="Status “Documentos pendentes”"
         />
       </div>
 

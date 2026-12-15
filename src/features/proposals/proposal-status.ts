@@ -9,9 +9,12 @@ export const PROPOSAL_STATUS_LABELS: Record<ProposalStatusEnum, string> = {
   AWAITING_ACCEPTANCE: "Aguardando aceite",
   SUBMITTED: "Enviada ao banco",
   AWAITING_OPERATOR: "Aguardando operador",
-  PENDING_INFO: "Aguardando informações",
+  // F16: a etapa em que o operador pede documentos.
+  PENDING_INFO: "Documentos pendentes",
   REVIEW: "Em análise",
   APPROVED: "Aprovada",
+  CONTRACT_SENT: "Contrato enviado",
+  CREDIT_RELEASED: "Crédito liberado",
   REJECTED: "Recusada",
   CANCELLED: "Cancelada",
 }
@@ -34,6 +37,8 @@ export const PROPOSAL_STATUS_TONES: Record<ProposalStatusEnum, StatusTone> = {
   PENDING_INFO: "pending",
   REVIEW: "info",
   APPROVED: "success",
+  CONTRACT_SENT: "success",
+  CREDIT_RELEASED: "success",
   REJECTED: "danger",
   CANCELLED: "muted",
 }
@@ -47,22 +52,28 @@ export const PROPOSAL_TRANSITIONS: Record<ProposalStatusEnum, ProposalStatusEnum
   PENDING: ["REVIEW", "APPROVED", "REJECTED", "CANCELLED", "AWAITING_ACCEPTANCE"],
   AWAITING_ACCEPTANCE: ["SUBMITTED", "REJECTED", "CANCELLED"],
   SUBMITTED: ["AWAITING_OPERATOR", "PENDING_INFO", "REJECTED", "CANCELLED"],
-  AWAITING_OPERATOR: ["APPROVED", "REJECTED", "PENDING_INFO", "CANCELLED"],
-  PENDING_INFO: ["SUBMITTED", "AWAITING_OPERATOR", "APPROVED", "REJECTED", "CANCELLED"],
-  REVIEW: ["APPROVED", "REJECTED", "CANCELLED", "AWAITING_ACCEPTANCE"],
-  APPROVED: ["CANCELLED"],
+  // F16: aguardando operador → em análise ↔ documentos pendentes → aprovada →
+  // contrato enviado → crédito liberado. A troca de banco fica na seção Bancos (F17).
+  AWAITING_OPERATOR: ["REVIEW", "PENDING_INFO", "APPROVED", "REJECTED", "CANCELLED"],
+  REVIEW: ["PENDING_INFO", "APPROVED", "REJECTED", "CANCELLED"],
+  PENDING_INFO: ["REVIEW", "APPROVED", "REJECTED", "CANCELLED"],
+  APPROVED: ["CONTRACT_SENT", "CANCELLED"],
+  CONTRACT_SENT: ["CREDIT_RELEASED", "CANCELLED"],
+  CREDIT_RELEASED: [],
   REJECTED: [],
   CANCELLED: [],
 }
 
 export const PROPOSAL_TRANSITION_LABELS: Partial<Record<ProposalStatusEnum, string>> = {
-  REVIEW: "Enviar para análise",
+  REVIEW: "Em análise",
   AWAITING_ACCEPTANCE: "Registrar aceite",
-  SUBMITTED: "Enviar para pré-análise",
+  SUBMITTED: "Enviar ao banco",
   AWAITING_OPERATOR: "Enviar ao operador",
-  PENDING_INFO: "Retomar fluxo",
+  PENDING_INFO: "Documentos pendentes",
   APPROVED: "Aprovar",
-  REJECTED: "Rejeitar",
+  CONTRACT_SENT: "Contrato enviado",
+  CREDIT_RELEASED: "Crédito liberado",
+  REJECTED: "Recusar",
   CANCELLED: "Cancelar",
 }
 

@@ -11,7 +11,7 @@ import type { BankRejectionReason } from "../interfaces/credit-proposal.interfac
 export type BankOutcome = "sent" | "no-bank" | "approved" | "rejected"
 
 export type BankAction =
-  | { kind: "decision"; decision: "approve" }
+  | { kind: "decision"; decision: "approve"; approvedAmount: number }
   | { kind: "decision"; decision: "reject"; reason: BankRejectionReason; note?: string }
   | { kind: "next" }
   | { kind: "choose"; productId: string }
@@ -23,7 +23,7 @@ function runBankAction(id: string, action: BankAction): Promise<BankOutcome> {
           decision: action.decision,
           ...(action.decision === "reject"
             ? { reason: action.reason, note: action.note?.trim() || undefined }
-            : {}),
+            : { approved_amount: action.approvedAmount }),
         })
       : action.kind === "next"
         ? api.post<{ outcome: BankOutcome }>(`/proposals/${id}/next-bank`)

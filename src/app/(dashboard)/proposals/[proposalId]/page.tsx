@@ -15,6 +15,7 @@ import { Loading } from "@/components/loading"
 import { PageHeader } from "@/components/page-header"
 import { ProposalBanks } from "@/components/proposal-banks"
 import { NativeSelect } from "@/components/select-native"
+import { StageInputDialog } from "@/components/stage-input-dialog"
 import { StatusBadge } from "@/components/status-badge"
 import { useOperators } from "@/features/operators"
 import {
@@ -50,15 +51,26 @@ import { Can } from "@/lib/scopes"
 
 function confirmDescription(next: ProposalStatusEnum): string {
   switch (next) {
-    case "APPROVED":
-      return "A proposta será aprovada e o limite liberado ficará disponível."
+    case "REVIEW":
+      return "A proposta passa para “Em análise”. O parceiro e o cliente recebem o aviso no WhatsApp."
+    case "CONTRACT_SENT":
+      return "Registra que o contrato foi enviado para assinatura. O parceiro e o cliente recebem o aviso."
+    case "CREDIT_RELEASED":
+      return "Registra que o crédito foi liberado e encerra a jornada. O parceiro e o cliente recebem o aviso."
     case "REJECTED":
-      return "A proposta será rejeitada. Essa ação não poderá ser revertida."
+      return "A proposta será recusada de vez, sem passar a outro banco, e o parceiro e o cliente serão avisados (sem o motivo). Para passar ao próximo banco, use “Banco recusou” na seção Bancos."
     case "CANCELLED":
-      return "A proposta será cancelada. Essa ação não poderá ser revertida."
+      return "A proposta será cancelada e o parceiro e o cliente serão avisados. Essa ação não poderá ser revertida."
     default:
       return "A proposta seguirá para o próximo estágio do fluxo."
   }
+}
+
+/** F16: etapas que pedem um dado antes de registrar. */
+function needsInput(next: ProposalStatusEnum | null): "amount" | "documents" | null {
+  if (next === "APPROVED") return "amount"
+  if (next === "PENDING_INFO") return "documents"
+  return null
 }
 
 export default function ProposalDetailPage({
@@ -100,10 +112,15 @@ export default function ProposalDetailPage({
     setStatusError(null)
     try {
       await updateStatus.mutateAsync({ id: proposal.id, status: next })
+      // Fecha a confirmação depois de registrar (antes ficava aberta e travava a tela).
+      setPendingTransition(null)
     } catch (err) {
       setStatusError(err instanceof Error ? err.message : "Falha ao atualizar o status.")
+      throw err
     }
   }
+
+  const inputKind = needsInput(pendingTransition)
 
   const handleDelete = async () => {
     await deleteProposal.mutateAsync(proposal.id)
@@ -143,6 +160,13 @@ export default function ProposalDetailPage({
                         value: formatCurrency(proposal.preApprovedLimit),
                       },
                     ]
+                  : []),
+                // F16: valor que o banco aprovou e documentos pedidos.
+                ...(proposal.approvedAmount
+                  ? [{ label: "Valor aprovado", value: formatCurrency(proposal.approvedAmount) }]
+                  : []),
+                ...(proposal.status === "PENDING_INFO" && proposal.pendingDocuments
+                  ? [{ label: "Documentos pendentes", value: proposal.pendingDocuments }]
                   : []),
                 { label: "Atualizada em", value: formatDateTime(proposal.updatedAt) },
               ]}
@@ -206,7 +230,8 @@ export default function ProposalDetailPage({
           <div>
             <Card.Title>Fluxo da proposta</Card.Title>
             <Card.Description>
-              Aprove, rejeite ou avance o status da proposta seguindo o fluxo da operação.
+              Registre as etapas da análise. O parceiro e o cliente recebem um aviso no WhatsApp a
+              cada etapa, sem o nome do banco.
             </Card.Description>
           </div>
         </Card.Header>
@@ -297,15 +322,41 @@ export default function ProposalDetailPage({
         </Card>
       </Can>
 
+      <StageInputDialog
+        kind="amount"
+        open={inputKind === "amount"}
+        title="Aprovar proposta"
+        description="Informe o valor aprovado pelo banco. O parceiro e o cliente recebem o aviso de aprovação."
+        confirmLabel="Aprovar proposta"
+        defaultAmount={Number(proposal.requestedAmount) || undefined}
+        onConfirm={async (approvedAmount) => {
+          await updateStatus.mutateAsync({ id: proposal.id, status: "APPROVED", approvedAmount })
+          setPendingTransition(null)
+        }}
+        onOpenChange={(open) => (open ? undefined : setPendingTransition(null))}
+      />
+      <StageInputDialog
+        kind="documents"
+        open={inputKind === "documents"}
+        title="Documentos pendentes"
+        description="Liste os documentos que faltam. A proposta fica em “Documentos pendentes” até voltar para análise."
+        confirmLabel="Registrar documentos"
+        onConfirm={async (documents) => {
+          await updateStatus.mutateAsync({ id: proposal.id, status: "PENDING_INFO", documents })
+          setPendingTransition(null)
+        }}
+        onOpenChange={(open) => (open ? undefined : setPendingTransition(null))}
+      />
+
       <ConfirmDialog
-        open={pendingTransition !== null}
+        open={pendingTransition !== null && inputKind === null}
         title={pendingTransition ? `Confirmar: ${PROPOSAL_STATUS_LABELS[pendingTransition]}` : ""}
         description={pendingTransition ? confirmDescription(pendingTransition) : ""}
         confirmLabel={
           pendingTransition === "APPROVED"
             ? "Aprovar proposta"
             : pendingTransition === "REJECTED"
-              ? "Rejeitar proposta"
+              ? "Recusar proposta"
               : pendingTransition === "CANCELLED"
                 ? "Cancelar proposta"
                 : "Confirmar"

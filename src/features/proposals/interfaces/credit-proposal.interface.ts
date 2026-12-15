@@ -6,6 +6,8 @@ export type ProposalStatusEnum =
   | "PENDING_INFO"
   | "REVIEW"
   | "APPROVED"
+  | "CONTRACT_SENT"
+  | "CREDIT_RELEASED"
   | "REJECTED"
   | "CANCELLED"
 
@@ -23,6 +25,7 @@ export type ProposalEventType =
   | "BANK_SENT"
   | "BANK_DECISION"
   | "NO_BANK_AVAILABLE"
+  | "NOTICE_SENT"
 
 /**
  * Evento da jornada da proposta (timeline). Espelha
@@ -104,6 +107,10 @@ export interface CreditProposal {
   partner?: ProposalClient | null
   requestedAmount: string
   preApprovedLimit?: string | null
+  /** F16: valor aprovado pelo banco. */
+  approvedAmount?: string | null
+  /** F16: documentos pedidos na etapa "Documentos pendentes". */
+  pendingDocuments?: string | null
   downPayment?: string | null
   assetType?: string | null
   licensePlate?: string | null
@@ -130,6 +137,8 @@ export const PROPOSAL_STATUSES: ProposalStatusEnum[] = [
   "PENDING_INFO",
   "REVIEW",
   "APPROVED",
+  "CONTRACT_SENT",
+  "CREDIT_RELEASED",
   "REJECTED",
   "CANCELLED",
 ]

@@ -7,11 +7,29 @@ import {
 import { api } from "@/lib/axios"
 import type { CreditProposal, ProposalStatusEnum } from "../interfaces/credit-proposal.interface"
 
-function updateProposalStatus(id: string, status: ProposalStatusEnum): Promise<CreditProposal> {
-  return api.put<CreditProposal>(`/proposals/${id}/status`, { status }).then((res) => res.data)
+export type UpdateProposalStatusVariables = {
+  id: string
+  status: ProposalStatusEnum
+  /** F16: valor aprovado, na etapa "Aprovada". */
+  approvedAmount?: number
+  /** F16: lista de documentos, na etapa "Documentos pendentes". */
+  documents?: string
 }
 
-export type UpdateProposalStatusVariables = { id: string; status: ProposalStatusEnum }
+function updateProposalStatus({
+  id,
+  status,
+  approvedAmount,
+  documents,
+}: UpdateProposalStatusVariables): Promise<CreditProposal> {
+  return api
+    .put<CreditProposal>(`/proposals/${id}/status`, {
+      status,
+      ...(approvedAmount !== undefined ? { approved_amount: approvedAmount } : {}),
+      ...(documents ? { documents } : {}),
+    })
+    .then((res) => res.data)
+}
 
 export type UpdateProposalStatusMutationResult = UseMutationResult<
   CreditProposal,
@@ -23,7 +41,7 @@ export function useUpdateProposalStatus(): UpdateProposalStatusMutationResult {
   const queryClient: QueryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: ({ id, status }: UpdateProposalStatusVariables) => updateProposalStatus(id, status),
+    mutationFn: updateProposalStatus,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["proposals"] })
     },

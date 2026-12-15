@@ -14,6 +14,19 @@ export const PROPOSAL_EVENT_LABELS: Record<ProposalEventType, string> = {
   BANK_SENT: "Enviada ao banco",
   BANK_DECISION: "Resposta do banco",
   NO_BANK_AVAILABLE: "Nenhum banco disponível",
+  NOTICE_SENT: "Aviso enviado",
+}
+
+const NOTICE_STAGE_LABELS: Record<string, string> = {
+  CLIENT_AUTHORIZED: "cliente autorizou",
+  CLIENT_DECLINED: "cliente não autorizou",
+  IN_REVIEW: "em análise",
+  PENDING_DOCUMENTS: "documentos pendentes",
+  APPROVED: "aprovada",
+  CONTRACT_SENT: "contrato enviado",
+  CREDIT_RELEASED: "crédito liberado",
+  NOT_APPROVED: "não aprovada",
+  CANCELLED: "cancelada",
 }
 
 /** F17: resultado de cada banco, no histórico. */
@@ -134,6 +147,29 @@ export function proposalEventSummary(event: ProposalEvent): string | null {
         return `O último banco da ordem recusou${reason ? ` (${reason})` : ""}: proposta recusada`
       }
       return "Nenhum banco da ordem atende esta proposta. Escolha um banco no painel."
+    }
+    case "NOTICE_SENT": {
+      // F16: para quem, de qual etapa, e o texto enviado.
+      const to = payload.to === "partner" ? "Parceiro" : "Cliente"
+      const stage = NOTICE_STAGE_LABELS[String(payload.stage)] ?? null
+      const phone = textValue(payload.phone)
+      const text = textValue(payload.text)
+      return [`${to}${stage ? ` · ${stage}` : ""}${phone ? ` · ${phone}` : ""}`, text]
+        .filter(Boolean)
+        .join(": ")
+    }
+    case "STATUS_CHANGED": {
+      const documents = textValue(payload.documents)
+      if (documents) return `Documentos: ${documents}`
+      const approved = textValue(payload.approvedAmount)
+      if (approved) {
+        const value = Number(approved).toLocaleString("pt-BR", {
+          style: "currency",
+          currency: "BRL",
+        })
+        return `Valor aprovado: ${value}`
+      }
+      return null
     }
     case "ACCEPTANCE_SENT": {
       const channel = textValue(payload.channel)
