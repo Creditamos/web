@@ -29,6 +29,7 @@ export type ProposalEventType =
   | "OPERATOR_TERM_SENT"
   | "OPERATOR_TERM_ACCEPTED"
   | "OPERATOR_TERM_DECLINED"
+  | "QUOTE_DOCUMENT_ATTACHED"
 
 /**
  * Evento da jornada da proposta (timeline). Espelha
@@ -136,6 +137,11 @@ export interface CreditProposal {
   vehicleYear?: number | null
   /** Valor estimado do veículo (mercado ou FIPE); o pedido é `requestedAmount`. */
   vehicleValue?: string | null
+  /** F24: respostas do Seguro Saúde (sem valor pedido). */
+  healthQuote?: HealthQuote | null
+  /** F24: cotação em PDF anexada pelo operador. */
+  quoteDocumentName?: string | null
+  quoteDocumentAt?: string | null
   /** Quem autoriza pela empresa (PJ) ou o próprio cliente (PF). */
   responsibleName?: string | null
   responsibleCpf?: string | null
@@ -340,4 +346,80 @@ export function vehicleAgeLabel(year: number, now: Date = new Date()): string {
 export function vehicleShare(requested: string | number, vehicleValue: string | number): number {
   const value = Number(vehicleValue)
   return value > 0 ? Math.round((Number(requested) / value) * 100) : 0
+}
+
+// ── F24: Seguro Saúde ──────────────────────────────────────────────────────
+
+export type HealthRelation =
+  | "HOLDER"
+  | "SPOUSE"
+  | "CHILD"
+  | "PARENT"
+  | "RELATIVE"
+  | "PARTNER"
+  | "EMPLOYEE"
+  | "DEPENDENT"
+
+export interface HealthLife {
+  order: number
+  relation: HealthRelation
+  /** AAAA-MM-DD; null quando a pessoa não foi detalhada (mais de 29 pessoas). */
+  birthDate: string | null
+}
+
+export interface HealthQuote {
+  planFor: "SELF" | "FAMILY" | "COMPANY"
+  city: string
+  state: string
+  livesCount: number
+  lives: HealthLife[]
+  cnpjAge: "UNDER_6_MONTHS" | "6_MONTHS_TO_2_YEARS" | "OVER_2_YEARS" | null
+  currentPlan: string | null
+  room: "WARD" | "PRIVATE"
+  copay: boolean
+  hospital: string | null
+  profession: string | null
+}
+
+export const HEALTH_RELATION_LABELS: Record<HealthRelation, string> = {
+  HOLDER: "Titular",
+  SPOUSE: "Cônjuge",
+  CHILD: "Filho(a)",
+  PARENT: "Pai ou mãe",
+  RELATIVE: "Outro parente",
+  PARTNER: "Sócio",
+  EMPLOYEE: "Funcionário",
+  DEPENDENT: "Dependente",
+}
+
+export const HEALTH_PLAN_LABELS: Record<HealthQuote["planFor"], string> = {
+  SELF: "Só para o titular",
+  FAMILY: "Titular e família",
+  COMPANY: "Empresa (CNPJ ou MEI)",
+}
+
+export const HEALTH_CNPJ_AGE_LABELS: Record<NonNullable<HealthQuote["cnpjAge"]>, string> = {
+  UNDER_6_MONTHS: "Menos de 6 meses",
+  "6_MONTHS_TO_2_YEARS": "De 6 meses a 2 anos",
+  OVER_2_YEARS: "Mais de 2 anos",
+}
+
+/** Idade completa numa data (AAAA-MM-DD). */
+export function healthAge(birthDate: string, now: Date = new Date()): number {
+  const [year, month, day] = birthDate.split("-").map(Number)
+  const passed =
+    now.getUTCMonth() + 1 > month || (now.getUTCMonth() + 1 === month && now.getUTCDate() >= day)
+  return now.getUTCFullYear() - year - (passed ? 0 : 1)
+}
+
+/** As 10 faixas etárias da ANS: 0–18, 19–23, …, 54–58 e 59 ou mais. */
+export function ansBand(age: number): string {
+  if (age <= 18) return "0 a 18"
+  if (age >= 59) return "59 ou mais"
+  const start = 19 + Math.floor((age - 19) / 5) * 5
+  return `${start} a ${start + 4}`
+}
+
+export function isHealthProposal(proposal: Pick<CreditProposal, "healthQuote">): boolean {
+  return Boolean(proposal.healthQuote)
 }

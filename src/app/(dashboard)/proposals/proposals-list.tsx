@@ -19,6 +19,7 @@ import { Tag } from "@/components/tag"
 import { useProducts } from "@/features/products"
 import {
   type CreditProposal,
+  isHealthProposal,
   PROPOSAL_STATUS_LABELS,
   PROPOSAL_STATUS_TONES,
   PROPOSAL_STATUSES,
@@ -26,6 +27,7 @@ import {
   proposalCode,
   proposalOperatorName,
   proposalProductName,
+  proposalStatusLabel,
   proposalSupplierName,
   useProposals,
 } from "@/features/proposals"
@@ -91,7 +93,7 @@ const columns: DataTableColumn<CreditProposal>[] = [
     sortValue: (p) => Number(p.requestedAmount),
     cell: (p) => (
       <span className="font-semibold whitespace-nowrap text-text-primary tabular-nums">
-        {formatCurrency(p.requestedAmount)}
+        {isHealthProposal(p) ? "Seguro Saúde" : formatCurrency(p.requestedAmount)}
       </span>
     ),
   },
@@ -110,7 +112,7 @@ const columns: DataTableColumn<CreditProposal>[] = [
     cell: (p) => (
       <span className="flex flex-wrap items-center gap-1.5">
         <StatusBadge tone={PROPOSAL_STATUS_TONES[p.status]}>
-          {PROPOSAL_STATUS_LABELS[p.status]}
+          {proposalStatusLabel(p.status, isHealthProposal(p))}
         </StatusBadge>
         {/* F07: ninguém atende o DDD e o banco não tem operador padrão. */}
         {isWithoutBank(p) ? (

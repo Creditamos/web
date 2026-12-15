@@ -18,6 +18,7 @@ export const PROPOSAL_EVENT_LABELS: Record<ProposalEventType, string> = {
   OPERATOR_TERM_SENT: "Termo enviado ao operador",
   OPERATOR_TERM_ACCEPTED: "Operador confirmou o termo",
   OPERATOR_TERM_DECLINED: "Operador recusou o termo",
+  QUOTE_DOCUMENT_ATTACHED: "Cotação anexada",
 }
 
 const NOTICE_STAGE_LABELS: Record<string, string> = {
@@ -152,6 +153,11 @@ export function proposalEventSummary(event: ProposalEvent): string | null {
       const name = textValue(payload.operatorName)
       const saved = payload.signatureSource === "saved" ? " com a assinatura salva" : ""
       return name ? `${name} confirmou${saved} e recebeu os dados do cliente` : null
+    }
+    case "QUOTE_DOCUMENT_ATTACHED": {
+      const name = textValue(payload.name)
+      const actor = textValue(payload.actor)
+      return name ? `${name}${actor ? ` · por ${actor}` : ""}` : null
     }
     case "OPERATOR_TERM_DECLINED": {
       const name = textValue(payload.operatorName)

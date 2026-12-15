@@ -27,12 +27,13 @@ import {
 } from "@/features/clients"
 import {
   type CreditProposal,
-  PROPOSAL_STATUS_LABELS,
+  isHealthProposal,
   PROPOSAL_STATUS_TONES,
   proposalCode,
   proposalPartnerName,
   proposalProductName,
   proposalRepresentativeName,
+  proposalStatusLabel,
   useClientProposals,
 } from "@/features/proposals"
 import {
@@ -106,7 +107,7 @@ const proposalColumns: DataTableColumn<CreditProposal>[] = [
     sortValue: (p) => Number(p.requestedAmount),
     cell: (p) => (
       <span className="font-medium tabular-nums text-foreground">
-        {formatCurrency(p.requestedAmount)}
+        {isHealthProposal(p) ? "Seguro Saúde" : formatCurrency(p.requestedAmount)}
       </span>
     ),
   },
@@ -116,7 +117,7 @@ const proposalColumns: DataTableColumn<CreditProposal>[] = [
     sortValue: (p) => p.status,
     cell: (p) => (
       <StatusBadge tone={PROPOSAL_STATUS_TONES[p.status]}>
-        {PROPOSAL_STATUS_LABELS[p.status]}
+        {proposalStatusLabel(p.status, isHealthProposal(p))}
       </StatusBadge>
     ),
   },

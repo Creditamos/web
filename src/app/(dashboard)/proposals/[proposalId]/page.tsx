@@ -20,11 +20,15 @@ import { StageInputDialog } from "@/components/stage-input-dialog"
 import { StatusBadge } from "@/components/status-badge"
 import { useOperators } from "@/features/operators"
 import {
+  ansBand,
   type CreditProposal,
+  HEALTH_CNPJ_AGE_LABELS,
+  HEALTH_PLAN_LABELS,
+  HEALTH_RELATION_LABELS,
+  healthAge,
+  isHealthProposal,
   type OperatorTermState,
-  PROPOSAL_STATUS_LABELS,
   PROPOSAL_STATUS_TONES,
-  PROPOSAL_TRANSITION_LABELS,
   PROPOSAL_TRANSITIONS,
   type ProposalEvent,
   type ProposalStatusEnum,
@@ -36,8 +40,11 @@ import {
   proposalPartnerName,
   proposalProductName,
   proposalRepresentativeName,
+  proposalStatusLabel,
   proposalSupplierName,
+  proposalTransitionLabel,
   proposalTransitionScope,
+  useAttachQuoteDocument,
   useDeleteProposal,
   useProposal,
   useUpdateProposalOperator,
@@ -91,6 +98,144 @@ function RefinancingVehicle({ proposal }: { proposal: CreditProposal }) {
   )
 }
 
+/** F24: respostas do Seguro Saúde (pessoas, idades e faixas da ANS). */
+function HealthQuoteSection({ proposal }: { proposal: CreditProposal }) {
+  const quote = proposal.healthQuote
+  if (!quote) return null
+  const hidden = quote.livesCount - quote.lives.length
+  return (
+    <div className="space-y-4">
+      <DetailList
+        items={[
+          { label: "Para quem é o plano", value: HEALTH_PLAN_LABELS[quote.planFor] },
+          { label: "Cidade do plano", value: `${quote.city}/${quote.state}` },
+          { label: "Pessoas no plano", value: String(quote.livesCount) },
+          ...(quote.cnpjAge
+            ? [{ label: "CNPJ aberto há", value: HEALTH_CNPJ_AGE_LABELS[quote.cnpjAge] }]
+            : []),
+          { label: "Plano atual", value: quote.currentPlan ?? "Não tem" },
+          { label: "Acomodação", value: quote.room === "PRIVATE" ? "Apartamento" : "Enfermaria" },
+          { label: "Coparticipação", value: quote.copay ? "Aceita" : "Não aceita" },
+          { label: "Hospital ou laboratório", value: quote.hospital ?? "Sem preferência" },
+          ...(quote.profession ? [{ label: "Profissão do titular", value: quote.profession }] : []),
+        ]}
+      />
+      <div>
+        <p className="mb-2 text-sm font-semibold text-text-primary">Pessoas</p>
+        <div className="overflow-x-auto rounded-md border border-border">
+          <table className="w-full text-sm">
+            <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
+              <tr>
+                <th className="px-3 py-2 font-medium">#</th>
+                <th className="px-3 py-2 font-medium">
+                  {quote.planFor === "COMPANY" ? "Vínculo" : "Parentesco"}
+                </th>
+                <th className="px-3 py-2 font-medium">Nascimento</th>
+                <th className="px-3 py-2 font-medium">Idade</th>
+                <th className="px-3 py-2 font-medium">Faixa ANS</th>
+              </tr>
+            </thead>
+            <tbody>
+              {quote.lives.map((life) => {
+                const age = life.birthDate ? healthAge(life.birthDate) : null
+                return (
+                  <tr key={life.order} className="border-t border-border">
+                    <td className="px-3 py-2">{life.order}</td>
+                    <td className="px-3 py-2">{HEALTH_RELATION_LABELS[life.relation]}</td>
+                    <td className="px-3 py-2">
+                      {life.birthDate ? formatDateOnly(life.birthDate) : "—"}
+                    </td>
+                    <td className="px-3 py-2">{age === null ? "—" : `${age} anos`}</td>
+                    <td className="px-3 py-2">{age === null ? "—" : ansBand(age)}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+        {hidden > 0 ? (
+          <p className="mt-2 text-xs text-muted-foreground">
+            Mais {hidden} pessoas sem detalhe: acima de 29 vidas, peça a lista à empresa.
+          </p>
+        ) : null}
+      </div>
+    </div>
+  )
+}
+
+/** F24: cotação em PDF que o operador anexa para mandar ao cliente. */
+function QuoteDocument({ proposal }: { proposal: CreditProposal }) {
+  const attach = useAttachQuoteDocument()
+  const [file, setFile] = useState<File | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  // Troca a key do campo para limpá-lo depois do envio.
+  const [inputKey, setInputKey] = useState(0)
+  return (
+    <div className="mt-4 space-y-2 border-t border-border pt-4">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-sm font-medium text-foreground">Cotação (PDF)</p>
+        {proposal.quoteDocumentName ? (
+          <a
+            href={`/api/proposals/${proposal.id}/quote-document`}
+            target="_blank"
+            rel="noreferrer"
+            className="text-sm font-medium text-primary hover:text-primary/80"
+          >
+            Ver cotação
+          </a>
+        ) : (
+          <span className="text-xs text-muted-foreground">Nenhuma cotação anexada</span>
+        )}
+      </div>
+      {proposal.quoteDocumentName ? (
+        <p className="text-xs text-muted-foreground">
+          {proposal.quoteDocumentName}
+          {proposal.quoteDocumentAt
+            ? `, enviada em ${formatDateTime(proposal.quoteDocumentAt)}`
+            : ""}
+        </p>
+      ) : null}
+      <Can scope="proposals:update">
+        <input
+          key={inputKey}
+          type="file"
+          accept="application/pdf"
+          aria-label="Arquivo da cotação"
+          onChange={(event) => {
+            setError(null)
+            setFile(event.target.files?.[0] ?? null)
+          }}
+          className="block w-full text-sm text-muted-foreground file:mr-2 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-foreground"
+        />
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={!file || attach.isPending}
+          onClick={() =>
+            void attach.mutate(
+              { id: proposal.id, file: file as File },
+              {
+                onSuccess: () => {
+                  setFile(null)
+                  setInputKey((key) => key + 1)
+                },
+                onError: (err) => setError(err.message || "Falha ao enviar a cotação."),
+              },
+            )
+          }
+        >
+          {attach.isPending
+            ? "Enviando..."
+            : proposal.quoteDocumentName
+              ? "Trocar cotação"
+              : "Anexar cotação"}
+        </Button>
+        {error ? <p className="text-xs text-destructive">{error}</p> : null}
+      </Can>
+    </div>
+  )
+}
+
 /** F21: situação do termo de confidencialidade do operador atual. */
 function operatorTermLabel(term: OperatorTermState): string {
   if (term.status === "ACCEPTED") {
@@ -100,7 +245,13 @@ function operatorTermLabel(term: OperatorTermState): string {
   return `Pendente desde ${formatDateTime(term.sentAt)}`
 }
 
-function confirmDescription(next: ProposalStatusEnum): string {
+function confirmDescription(next: ProposalStatusEnum, health = false): string {
+  if (health && next === "APPROVED") {
+    return "Registra que a cotação foi enviada ao cliente. O parceiro e o cliente recebem o aviso, sem valor."
+  }
+  if (health && next === "CREDIT_RELEASED") {
+    return "Registra que o plano está ativo e encerra a jornada. O parceiro e o cliente recebem o aviso."
+  }
   switch (next) {
     case "REVIEW":
       return "A proposta passa para “Em análise”. O parceiro e o cliente recebem o aviso no WhatsApp."
@@ -118,8 +269,12 @@ function confirmDescription(next: ProposalStatusEnum): string {
 }
 
 /** F16: etapas que pedem um dado antes de registrar. */
-function needsInput(next: ProposalStatusEnum | null): "amount" | "documents" | null {
-  if (next === "APPROVED") return "amount"
+function needsInput(
+  next: ProposalStatusEnum | null,
+  health = false,
+): "amount" | "documents" | null {
+  // F24: "Cotação enviada" não tem valor aprovado.
+  if (next === "APPROVED" && !health) return "amount"
   if (next === "PENDING_INFO") return "documents"
   return null
 }
@@ -171,7 +326,8 @@ export default function ProposalDetailPage({
     }
   }
 
-  const inputKind = needsInput(pendingTransition)
+  const health = isHealthProposal(proposal)
+  const inputKind = needsInput(pendingTransition, health)
 
   const handleDelete = async () => {
     await deleteProposal.mutateAsync(proposal.id)
@@ -189,7 +345,7 @@ export default function ProposalDetailPage({
         }`}
         actions={
           <StatusBadge tone={PROPOSAL_STATUS_TONES[proposal.status]}>
-            {PROPOSAL_STATUS_LABELS[proposal.status]}
+            {proposalStatusLabel(proposal.status, health)}
           </StatusBadge>
         }
       />
@@ -197,31 +353,38 @@ export default function ProposalDetailPage({
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <Card.Header>
-            <Card.Title>Valores</Card.Title>
+            <Card.Title>{health ? "Seguro Saúde" : "Valores"}</Card.Title>
           </Card.Header>
           <Card.Content>
-            <DetailList
-              items={[
-                { label: "Valor solicitado", value: formatCurrency(proposal.requestedAmount) },
-                // F27: sem pré-análise, o limite só existe nas propostas antigas.
-                ...(proposal.preApprovedLimit
-                  ? [
-                      {
-                        label: "Limite pré-aprovado",
-                        value: formatCurrency(proposal.preApprovedLimit),
-                      },
-                    ]
-                  : []),
-                // F16: valor que o banco aprovou e documentos pedidos.
-                ...(proposal.approvedAmount
-                  ? [{ label: "Valor aprovado", value: formatCurrency(proposal.approvedAmount) }]
-                  : []),
-                ...(proposal.status === "PENDING_INFO" && proposal.pendingDocuments
-                  ? [{ label: "Documentos pendentes", value: proposal.pendingDocuments }]
-                  : []),
-                { label: "Atualizada em", value: formatDateTime(proposal.updatedAt) },
-              ]}
-            />
+            {health ? (
+              <>
+                <HealthQuoteSection proposal={proposal} />
+                <QuoteDocument proposal={proposal} />
+              </>
+            ) : (
+              <DetailList
+                items={[
+                  { label: "Valor solicitado", value: formatCurrency(proposal.requestedAmount) },
+                  // F27: sem pré-análise, o limite só existe nas propostas antigas.
+                  ...(proposal.preApprovedLimit
+                    ? [
+                        {
+                          label: "Limite pré-aprovado",
+                          value: formatCurrency(proposal.preApprovedLimit),
+                        },
+                      ]
+                    : []),
+                  // F16: valor que o banco aprovou e documentos pedidos.
+                  ...(proposal.approvedAmount
+                    ? [{ label: "Valor aprovado", value: formatCurrency(proposal.approvedAmount) }]
+                    : []),
+                  ...(proposal.status === "PENDING_INFO" && proposal.pendingDocuments
+                    ? [{ label: "Documentos pendentes", value: proposal.pendingDocuments }]
+                    : []),
+                  { label: "Atualizada em", value: formatDateTime(proposal.updatedAt) },
+                ]}
+              />
+            )}
             {proposal.vehicleValue ? <RefinancingVehicle proposal={proposal} /> : null}
           </Card.Content>
         </Card>
@@ -325,7 +488,7 @@ export default function ProposalDetailPage({
                     onClick={() => setPendingTransition(next)}
                     disabled={updateStatus.isPending}
                   >
-                    {PROPOSAL_TRANSITION_LABELS[next] ?? next}
+                    {proposalTransitionLabel(next, health)}
                   </Button>
                 </Can>
               ))}
@@ -395,11 +558,15 @@ export default function ProposalDetailPage({
 
       <ConfirmDialog
         open={pendingTransition !== null && inputKind === null}
-        title={pendingTransition ? `Confirmar: ${PROPOSAL_STATUS_LABELS[pendingTransition]}` : ""}
-        description={pendingTransition ? confirmDescription(pendingTransition) : ""}
+        title={
+          pendingTransition ? `Confirmar: ${proposalStatusLabel(pendingTransition, health)}` : ""
+        }
+        description={pendingTransition ? confirmDescription(pendingTransition, health) : ""}
         confirmLabel={
           pendingTransition === "APPROVED"
-            ? "Aprovar proposta"
+            ? health
+              ? "Registrar cotação enviada"
+              : "Aprovar proposta"
             : pendingTransition === "REJECTED"
               ? "Recusar proposta"
               : pendingTransition === "CANCELLED"

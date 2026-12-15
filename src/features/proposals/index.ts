@@ -1,4 +1,5 @@
 export * from "./interfaces"
+export * from "./mutations/attach-quote-document.mutation"
 export * from "./mutations/bank-actions.mutation"
 export * from "./mutations/create-proposal.mutation"
 export * from "./mutations/delete-proposal.mutation"

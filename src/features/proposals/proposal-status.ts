@@ -91,3 +91,21 @@ export function proposalTransitionScope(next: ProposalStatusEnum): Scope {
       return "proposals:update"
   }
 }
+
+/** F24: no Seguro Saúde, "Aprovada" é "Cotação enviada" e "Crédito liberado" é "Plano ativo". */
+const HEALTH_STATUS_LABELS: Partial<Record<ProposalStatusEnum, string>> = {
+  APPROVED: "Cotação enviada",
+  CREDIT_RELEASED: "Plano ativo",
+}
+
+/** Rótulo do status conforme o produto da proposta. */
+export function proposalStatusLabel(status: ProposalStatusEnum, health = false): string {
+  return (health ? HEALTH_STATUS_LABELS[status] : undefined) ?? PROPOSAL_STATUS_LABELS[status]
+}
+
+/** Rótulo do botão da etapa conforme o produto da proposta. */
+export function proposalTransitionLabel(next: ProposalStatusEnum, health = false): string {
+  return (
+    (health ? HEALTH_STATUS_LABELS[next] : undefined) ?? PROPOSAL_TRANSITION_LABELS[next] ?? next
+  )
+}

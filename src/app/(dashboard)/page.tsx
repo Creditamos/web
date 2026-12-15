@@ -17,11 +17,12 @@ import { WhatsappManageDialog } from "@/components/whatsapp-manage-dialog"
 import { WhatsappStatusBar } from "@/components/whatsapp-status-bar"
 import {
   type CreditProposal,
-  PROPOSAL_STATUS_LABELS,
+  isHealthProposal,
   PROPOSAL_STATUS_TONES,
   type ProposalStatusEnum,
   proposalCode,
   proposalOperatorName,
+  proposalStatusLabel,
   useDashboardSummary,
   useRecentProposals,
 } from "@/features/proposals"
@@ -81,7 +82,7 @@ const recentProposalColumns: DataTableColumn<CreditProposal>[] = [
     header: "Valor",
     cell: (p) => (
       <span className="font-semibold whitespace-nowrap text-text-primary tabular-nums">
-        {formatCurrency(p.requestedAmount)}
+        {isHealthProposal(p) ? "Seguro Saúde" : formatCurrency(p.requestedAmount)}
       </span>
     ),
   },
@@ -97,7 +98,7 @@ const recentProposalColumns: DataTableColumn<CreditProposal>[] = [
     header: "Status",
     cell: (p) => (
       <StatusBadge tone={PROPOSAL_STATUS_TONES[p.status]}>
-        {PROPOSAL_STATUS_LABELS[p.status]}
+        {proposalStatusLabel(p.status, isHealthProposal(p))}
       </StatusBadge>
     ),
   },
