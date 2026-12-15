@@ -273,3 +273,35 @@ export function proposalCode(
   if (proposal.code != null) return `#${String(proposal.code).padStart(4, "0")}`
   return `#${(proposal.externalKey ?? proposal.id).replace(/^#/, "").slice(0, length).toUpperCase()}`
 }
+
+/** F09: mensagem da conversa da indicação (bot) ou aviso de etapa (F16). */
+export interface ConversationMessage {
+  id: string
+  at: string
+  direction: "IN" | "OUT"
+  phone: string
+  text: string
+  kind: "bot" | "notice"
+  to?: "partner" | "client"
+}
+
+/** F10: um aceite guardado como prova. */
+export interface EvidenceAcceptance {
+  name: string
+  document: string | null
+  phone: string | null
+  acceptedAt: string | null
+  ip: string | null
+  userAgent: string | null
+  signatureSource: "new" | "saved" | null
+  hasSignature: boolean
+  termVersion: string | null
+  term: { kind: string; title: string; text: string } | null
+}
+
+export interface ProposalEvidence {
+  partner: (EvidenceAcceptance & { linkSentAt: string | null }) | null
+  client: (EvidenceAcceptance & { linkSentAt: string | null; signerName: string | null }) | null
+  operator: EvidenceAcceptance | null
+  conversation: ConversationMessage[]
+}
