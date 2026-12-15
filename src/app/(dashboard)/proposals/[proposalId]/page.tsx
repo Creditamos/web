@@ -20,6 +20,7 @@ import { StageInputDialog } from "@/components/stage-input-dialog"
 import { StatusBadge } from "@/components/status-badge"
 import { useOperators } from "@/features/operators"
 import {
+  type CreditProposal,
   type OperatorTermState,
   PROPOSAL_STATUS_LABELS,
   PROPOSAL_STATUS_TONES,
@@ -41,6 +42,8 @@ import {
   useProposal,
   useUpdateProposalOperator,
   useUpdateProposalStatus,
+  vehicleAgeLabel,
+  vehicleShare,
 } from "@/features/proposals"
 import {
   formatCurrency,
@@ -50,6 +53,43 @@ import {
   maskDocument,
 } from "@/lib/format"
 import { Can } from "@/lib/scopes"
+
+/** F14: respostas da trilha do Refinanciamento. */
+function RefinancingVehicle({ proposal }: { proposal: CreditProposal }) {
+  const corporate = proposal.client.personType === "CORPORATE"
+  const owner =
+    proposal.vehicleOwner === "CLIENT"
+      ? corporate
+        ? "Da empresa"
+        : "Do cliente"
+      : proposal.vehicleOwner === "RELATIVE"
+        ? "De parente de 1º grau"
+        : "—"
+  const share = vehicleShare(proposal.requestedAmount, proposal.vehicleValue ?? 0)
+  return (
+    <div className="mt-4">
+      <p className="mb-1 text-sm font-semibold text-text-primary">Veículo do Refinanciamento</p>
+      <DetailList
+        items={[
+          { label: "Marca e modelo", value: proposal.vehicleModel ?? "—" },
+          {
+            label: "Ano de fabricação",
+            value: proposal.vehicleYear
+              ? `${proposal.vehicleYear} (${vehicleAgeLabel(proposal.vehicleYear)})`
+              : "—",
+          },
+          { label: "No nome de", value: owner },
+          { label: "Quitado, sem restrições", value: proposal.vehiclePaidOff ? "Sim" : "—" },
+          { label: "Valor estimado do veículo", value: formatCurrency(proposal.vehicleValue) },
+          {
+            label: "Pedido sobre o valor do veículo",
+            value: `${formatCurrency(proposal.requestedAmount)} de ${formatCurrency(proposal.vehicleValue)}, ${share}%`,
+          },
+        ]}
+      />
+    </div>
+  )
+}
 
 /** F21: situação do termo de confidencialidade do operador atual. */
 function operatorTermLabel(term: OperatorTermState): string {
@@ -182,6 +222,7 @@ export default function ProposalDetailPage({
                 { label: "Atualizada em", value: formatDateTime(proposal.updatedAt) },
               ]}
             />
+            {proposal.vehicleValue ? <RefinancingVehicle proposal={proposal} /> : null}
           </Card.Content>
         </Card>
 

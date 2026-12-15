@@ -129,6 +129,13 @@ export interface CreditProposal {
   downPayment?: string | null
   assetType?: string | null
   licensePlate?: string | null
+  /** F14: Refinanciamento (só veículo quitado). */
+  vehiclePaidOff?: boolean | null
+  vehicleOwner?: "CLIENT" | "RELATIVE" | null
+  vehicleModel?: string | null
+  vehicleYear?: number | null
+  /** Valor estimado do veículo (mercado ou FIPE); o pedido é `requestedAmount`. */
+  vehicleValue?: string | null
   /** Quem autoriza pela empresa (PJ) ou o próprio cliente (PF). */
   responsibleName?: string | null
   responsibleCpf?: string | null
@@ -320,4 +327,17 @@ export interface ProposalEvidence {
   /** F21: termos dos operadores que receberam os dados, em ordem. */
   operators: (EvidenceAcceptance & { id: string; linkSentAt: string | null })[]
   conversation: ConversationMessage[]
+}
+
+/** F14: idade do veículo pelo ano de fabricação ("7 anos"). */
+export function vehicleAgeLabel(year: number, now: Date = new Date()): string {
+  const age = Math.max(0, now.getFullYear() - year)
+  if (age === 0) return "do ano"
+  return age === 1 ? "1 ano" : `${age} anos`
+}
+
+/** F14: valor pedido sobre o valor do veículo ("R$ 40.000,00 de R$ 50.000,00, 80%"). */
+export function vehicleShare(requested: string | number, vehicleValue: string | number): number {
+  const value = Number(vehicleValue)
+  return value > 0 ? Math.round((Number(requested) / value) * 100) : 0
 }
