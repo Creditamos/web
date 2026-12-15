@@ -25,6 +25,7 @@ import {
   proposalCode,
   proposalOperatorName,
   proposalProductName,
+  proposalSupplierName,
   useProposals,
 } from "@/features/proposals"
 import { applyClientTable } from "@/hooks/use-client-table.hook"
@@ -140,6 +141,8 @@ export function ProposalsList({ initialNewOpen = false }: ProposalsListProps) {
         proposal.client.documentNumber ?? "",
         proposalProductName(proposal),
         proposalOperatorName(proposal) ?? "",
+        // F02: também acha a proposta pelo banco.
+        proposalSupplierName(proposal) ?? "",
       ].join(" "),
     getSortValue: columnSortValues(columns),
     defaultSortKey: "createdAt",
@@ -166,7 +169,7 @@ export function ProposalsList({ initialNewOpen = false }: ProposalsListProps) {
             <SearchInput
               value={state.search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Buscar por código, cliente, CPF/CNPJ ou operador"
+              placeholder="Buscar por código, cliente, CPF/CNPJ, produto, operador ou banco"
             />
             <FilterSelect
               label="Status"
