@@ -30,7 +30,9 @@ import {
   PROPOSAL_STATUS_LABELS,
   PROPOSAL_STATUS_TONES,
   proposalCode,
+  proposalPartnerName,
   proposalProductName,
+  proposalRepresentativeName,
   useClientProposals,
 } from "@/features/proposals"
 import {
@@ -82,6 +84,18 @@ const proposalColumns: DataTableColumn<CreditProposal>[] = [
     header: "Produto",
     sortValue: (p) => proposalProductName(p),
     cell: (p) => <span className="text-sm">{proposalProductName(p)}</span>,
+  },
+  {
+    key: "partner",
+    header: "Parceiro",
+    sortValue: (p) => proposalPartnerName(p) ?? "",
+    cell: (p) => <span className="text-sm">{proposalPartnerName(p) ?? "—"}</span>,
+  },
+  {
+    key: "representative",
+    header: "Representante",
+    sortValue: (p) => proposalRepresentativeName(p) ?? "",
+    cell: (p) => <span className="text-sm">{proposalRepresentativeName(p) ?? "—"}</span>,
   },
   {
     key: "amount",

@@ -26,7 +26,9 @@ import {
   proposalEventLabel,
   proposalEventSummary,
   proposalOperatorName,
+  proposalPartnerName,
   proposalProductName,
+  proposalRepresentativeName,
   proposalSupplierName,
   proposalTransitionScope,
   useDeleteProposal,
@@ -144,6 +146,8 @@ export default function ProposalDetailPage({
                 { label: "Produto", value: proposalProductName(proposal) },
                 { label: "Fornecedor", value: proposalSupplierName(proposal) ?? "—" },
                 { label: "Operador", value: proposalOperatorName(proposal) ?? "—" },
+                { label: "Parceiro que indicou", value: proposalPartnerName(proposal) ?? "—" },
+                { label: "Representante", value: proposalRepresentativeName(proposal) ?? "—" },
               ]}
             />
             <Can scope="proposals:update">

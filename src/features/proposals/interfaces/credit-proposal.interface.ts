@@ -88,6 +88,8 @@ export interface CreditProposal {
   product?: ProposalProduct | null
   supplier?: string | ProposalNameRef | null
   operator?: ProposalOperator | null
+  /** Parceiro que indicou o cliente (bot), com o representante dele (F04). */
+  partner?: ProposalClient | null
   requestedAmount: string
   preApprovedLimit?: string | null
   downPayment?: string | null
@@ -145,6 +147,22 @@ export function proposalSupplierName(
 
 export function proposalClassName(proposal: Pick<CreditProposal, "product">): string | null {
   return readableName(proposal.product?.class)
+}
+
+/** F04: parceiro que fez a indicação. */
+export function proposalPartnerName(proposal: Pick<CreditProposal, "partner">): string | null {
+  return proposal.partner?.name ?? null
+}
+
+/**
+ * F04: representante vinculado ao parceiro que indicou. Sem parceiro (proposta
+ * criada no painel), o representante do próprio cliente.
+ */
+export function proposalRepresentativeName(
+  proposal: Pick<CreditProposal, "partner" | "client">,
+): string | null {
+  if (proposal.partner) return readableName(proposal.partner.masterAgent)
+  return readableName(proposal.client?.masterAgent)
 }
 
 export function proposalOperatorName(proposal: Pick<CreditProposal, "operator">): string | null {
