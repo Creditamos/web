@@ -8,6 +8,7 @@ import { useHasScope } from "@/lib/scopes"
 const SECTIONS = {
   "products-partners": [
     { label: "Produtos", href: "/products" },
+    { label: "Ordem dos bancos", href: "/products/line-order" },
     { label: "Fornecedores", href: "/suppliers" },
     { label: "Operadores", href: "/operators" },
   ],

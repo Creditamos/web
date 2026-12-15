@@ -13,6 +13,7 @@ import { ErrorNote } from "@/components/error-note"
 import { Label } from "@/components/label"
 import { Loading } from "@/components/loading"
 import { PageHeader } from "@/components/page-header"
+import { ProposalBanks } from "@/components/proposal-banks"
 import { NativeSelect } from "@/components/select-native"
 import { StatusBadge } from "@/components/status-badge"
 import { useOperators } from "@/features/operators"
@@ -26,6 +27,7 @@ import {
   proposalCode,
   proposalEventLabel,
   proposalEventSummary,
+  proposalLineName,
   proposalOperatorName,
   proposalPartnerName,
   proposalProductName,
@@ -174,7 +176,11 @@ export default function ProposalDetailPage({
                       },
                     ]
                   : []),
-                { label: "Produto", value: proposalProductName(proposal) },
+                // F17: a linha pedida; o produto é o do banco da vez.
+                ...(proposalLineName(proposal)
+                  ? [{ label: "Linha de produto", value: proposalLineName(proposal) as string }]
+                  : []),
+                { label: "Produto", value: proposal.product ? proposalProductName(proposal) : "—" },
                 { label: "Fornecedor", value: proposalSupplierName(proposal) ?? "—" },
                 { label: "Operador", value: proposalOperatorName(proposal) ?? "—" },
                 { label: "Parceiro que indicou", value: proposalPartnerName(proposal) ?? "—" },
@@ -185,12 +191,15 @@ export default function ProposalDetailPage({
               <OperatorAssign
                 proposalId={proposal.id}
                 operatorId={proposal.operator?.id ?? null}
-                awaitingOperator={proposal.status === "AWAITING_OPERATOR"}
+                // Sem banco, o aviso é o da seção Bancos.
+                awaitingOperator={proposal.status === "AWAITING_OPERATOR" && !!proposal.supplier}
               />
             </Can>
           </Card.Content>
         </Card>
       </div>
+
+      <ProposalBanks proposal={proposal} />
 
       <Card>
         <Card.Header>

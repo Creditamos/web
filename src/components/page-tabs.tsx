@@ -34,6 +34,13 @@ export function PageTabs({
   "aria-label": ariaLabel,
 }: PageTabsProps) {
   const pathname = usePathname()
+  // A aba mais específica vence (/products/line-order não acende /products).
+  const activeHref = items
+    .map((item) => item.href)
+    .filter(
+      (href): href is string => !!href && (pathname === href || pathname.startsWith(`${href}/`)),
+    )
+    .sort((a, b) => b.length - a.length)[0]
   const listRef = useRef<HTMLDivElement>(null)
 
   // No celular as abas rolam de lado: quando a aba ativa muda por fora (ex.: um botão
@@ -62,9 +69,7 @@ export function PageTabs({
     >
       {items.map((item) => {
         const key = item.href ?? item.value ?? item.label
-        const isActive = item.href
-          ? pathname === item.href || pathname.startsWith(`${item.href}/`)
-          : item.value === value
+        const isActive = item.href ? item.href === activeHref : item.value === value
 
         const classes = cn(
           "relative -mb-px flex h-10 shrink-0 items-center px-1 text-sm whitespace-nowrap transition-colors",

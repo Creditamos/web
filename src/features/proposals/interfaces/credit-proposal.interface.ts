@@ -20,6 +20,9 @@ export type ProposalEventType =
   | "OPERATOR_ASSIGNED"
   | "OPERATOR_DECISION"
   | "STATUS_CHANGED"
+  | "BANK_SENT"
+  | "BANK_DECISION"
+  | "NO_BANK_AVAILABLE"
 
 /**
  * Evento da jornada da proposta (timeline). Espelha
@@ -81,12 +84,20 @@ export interface ProposalOperator {
   supplier?: string | ProposalNameRef | null
 }
 
+export interface ProposalProductLine {
+  id: string
+  code?: string
+  name?: string
+}
+
 export interface CreditProposal {
   id: string
   /** P48: número curto e único da proposta (sequência do banco). */
   code?: number | null
   client: ProposalClient
   product?: ProposalProduct | null
+  /** F17: linha de produto pedida; o banco (produto) sai da ordem da linha. */
+  productSubclass?: ProposalProductLine | string | null
   supplier?: string | ProposalNameRef | null
   operator?: ProposalOperator | null
   /** Parceiro que indicou o cliente (bot), com o representante dele (F04). */
@@ -141,8 +152,75 @@ export function proposalClientDocument(proposal: Pick<CreditProposal, "client">)
   return proposal.client?.documentNumber ?? null
 }
 
-export function proposalProductName(proposal: Pick<CreditProposal, "product">): string {
-  return proposal.product?.name ?? "—"
+export function proposalProductName(
+  proposal: Pick<CreditProposal, "product" | "productSubclass">,
+): string {
+  return proposal.product?.name ?? proposalLineName(proposal) ?? "—"
+}
+
+/** F17: linha de produto da proposta (CDC, Refinanciamento…). */
+export function proposalLineName(proposal: Pick<CreditProposal, "productSubclass">): string | null {
+  const line = proposal.productSubclass
+  return line && typeof line === "object" ? (line.name ?? null) : null
+}
+
+export function proposalLineId(proposal: Pick<CreditProposal, "productSubclass">): string | null {
+  const line = proposal.productSubclass
+  if (typeof line === "string") return line
+  return line?.id ?? null
+}
+
+/** F17: status em que a proposta está com (ou esperando) um banco. */
+export const BANK_ACTION_STATUSES: ProposalStatusEnum[] = [
+  "AWAITING_OPERATOR",
+  "PENDING_INFO",
+  "REVIEW",
+]
+
+/** F17: motivos da recusa do banco. */
+export const BANK_REJECTION_REASONS = {
+  SCORE: "Score",
+  INCOME: "Renda",
+  DOCUMENTS: "Documentação",
+  BANK_POLICY: "Política do banco",
+  OTHER: "Outro",
+} as const
+export type BankRejectionReason = keyof typeof BANK_REJECTION_REASONS
+
+export type BankAttemptDecision =
+  | "PENDING"
+  | "APPROVED"
+  | "REJECTED"
+  | "NO_RESPONSE"
+  | "REPLACED"
+  | "CLOSED"
+
+export const BANK_ATTEMPT_LABELS: Record<BankAttemptDecision, string> = {
+  PENDING: "Com o banco",
+  APPROVED: "Aprovou",
+  REJECTED: "Recusou",
+  NO_RESPONSE: "Sem resposta",
+  REPLACED: "Trocado pelo gestor",
+  CLOSED: "Encerrada",
+}
+
+/** F17: um banco por onde a proposta passou. */
+export interface BankAttempt {
+  id: string
+  supplierId: string
+  supplierName: string
+  productId: string
+  productName: string
+  operatorId: string | null
+  operatorName: string | null
+  sentAt: string
+  decidedAt: string | null
+  decision: BankAttemptDecision
+  reason: BankRejectionReason | null
+  reasonLabel: string | null
+  note: string | null
+  manual: boolean
+  actor: string | null
 }
 
 export function proposalSupplierName(

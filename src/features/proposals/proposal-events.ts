@@ -11,6 +11,31 @@ export const PROPOSAL_EVENT_LABELS: Record<ProposalEventType, string> = {
   OPERATOR_ASSIGNED: "Operador designado",
   OPERATOR_DECISION: "Decisão do operador registrada",
   STATUS_CHANGED: "Status alterado",
+  BANK_SENT: "Enviada ao banco",
+  BANK_DECISION: "Resposta do banco",
+  NO_BANK_AVAILABLE: "Nenhum banco disponível",
+}
+
+/** F17: resultado de cada banco, no histórico. */
+function bankDecisionSummary(payload: Record<string, unknown>): string | null {
+  const bank = textValue(payload.supplierName) ?? "Banco"
+  const by = textValue(payload.actor)
+  const byPanel = by && !by.startsWith("operador:") ? ` · por ${by}` : ""
+  switch (payload.decision) {
+    case "APPROVED":
+      return `${bank} aprovou${byPanel}`
+    case "REJECTED": {
+      const reason = textValue(payload.reasonLabel)
+      const note = textValue(payload.note)
+      return `${bank} recusou${reason ? ` · motivo: ${reason}` : ""}${note ? ` (${note})` : ""}${byPanel}`
+    }
+    case "NO_RESPONSE":
+      return `${bank} não respondeu; enviada ao próximo banco${byPanel}`
+    case "REPLACED":
+      return `${bank} trocado por outro banco${byPanel}`
+    default:
+      return null
+  }
 }
 
 /** F07: por que o operador foi escolhido. */
@@ -87,6 +112,28 @@ export function proposalEventSummary(event: ProposalEvent): string | null {
       const operatorId = textValue(payload.operatorId)
       if (decision && !operatorId) return decision
       return decision ?? null
+    }
+    case "BANK_SENT": {
+      const bank = textValue(payload.supplierName)
+      const product = textValue(payload.productName)
+      const label = [bank, product].filter(Boolean).join(" · ")
+      if (payload.position === "manual") {
+        const by = textValue(payload.actor)
+        return `${label} · escolhido fora da ordem${by ? ` por ${by}` : ""}`
+      }
+      if (typeof payload.linePriority === "number" && payload.position === "order") {
+        return `${label} · ${payload.linePriority}º da ordem da linha`
+      }
+      return label || null
+    }
+    case "BANK_DECISION":
+      return bankDecisionSummary(payload)
+    case "NO_BANK_AVAILABLE": {
+      if (payload.final === true) {
+        const reason = textValue(payload.reasonLabel)
+        return `O último banco da ordem recusou${reason ? ` (${reason})` : ""}: proposta recusada`
+      }
+      return "Nenhum banco da ordem atende esta proposta. Escolha um banco no painel."
     }
     case "ACCEPTANCE_SENT": {
       const channel = textValue(payload.channel)

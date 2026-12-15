@@ -47,6 +47,11 @@ function isWithoutOperator(proposal: CreditProposal): boolean {
   return proposal.status === "AWAITING_OPERATOR" && !proposal.operator
 }
 
+/** F17: nenhum banco da ordem da linha atende a proposta. */
+function isWithoutBank(proposal: CreditProposal): boolean {
+  return proposal.status === "AWAITING_OPERATOR" && !proposal.supplier
+}
+
 const columns: DataTableColumn<CreditProposal>[] = [
   {
     key: "code",
@@ -108,7 +113,11 @@ const columns: DataTableColumn<CreditProposal>[] = [
           {PROPOSAL_STATUS_LABELS[p.status]}
         </StatusBadge>
         {/* F07: ninguém atende o DDD e o banco não tem operador padrão. */}
-        {isWithoutOperator(p) ? <Tag tone="alert">Sem operador</Tag> : null}
+        {isWithoutBank(p) ? (
+          <Tag tone="alert">Sem banco</Tag>
+        ) : isWithoutOperator(p) ? (
+          <Tag tone="alert">Sem operador</Tag>
+        ) : null}
       </span>
     ),
   },

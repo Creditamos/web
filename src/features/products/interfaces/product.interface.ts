@@ -12,7 +12,28 @@ export interface CreditProduct {
   subclassId?: string | null
   clientTypes: ProductClientType[]
   isActive: boolean
+  /** F17: posição do banco na ordem da linha (1 = primeiro). */
+  linePriority?: number | null
   createdAt: string
+}
+
+/** F17: bancos de uma linha de produto, na ordem de preferência. */
+export interface ProductLineOrder {
+  subclassId: string
+  code: string
+  name: string
+  className: string | null
+  products: {
+    id: string
+    code: string
+    name: string
+    supplier: string
+    supplierId: string
+    supplierActive: boolean
+    clientTypes: ProductClientType[]
+    isActive: boolean
+    linePriority: number | null
+  }[]
 }
 
 export interface ProductSubclass {
