@@ -36,7 +36,13 @@ import {
   useUpdateProposalOperator,
   useUpdateProposalStatus,
 } from "@/features/proposals"
-import { formatCurrency, formatDateTime, formatPhoneIntl, maskDocument } from "@/lib/format"
+import {
+  formatCurrency,
+  formatDateOnly,
+  formatDateTime,
+  formatPhoneIntl,
+  maskDocument,
+} from "@/lib/format"
 import { Can } from "@/lib/scopes"
 
 function confirmDescription(next: ProposalStatusEnum): string {
@@ -143,6 +149,22 @@ export default function ProposalDetailPage({
                 { label: "Cliente", value: proposal.client.name },
                 { label: "Documento", value: maskDocument(proposal.client.documentNumber ?? "") },
                 { label: "Telefone", value: formatPhoneIntl(proposal.client.phone) },
+                // F28: em PJ, quem responde pela empresa e assina a autorização.
+                ...(proposal.client.personType === "CORPORATE" && proposal.responsibleName
+                  ? [
+                      { label: "Sócio ou administrador", value: proposal.responsibleName },
+                      {
+                        label: "CPF do sócio",
+                        value: proposal.responsibleCpf
+                          ? maskDocument(proposal.responsibleCpf)
+                          : "—",
+                      },
+                      {
+                        label: "Nascimento do sócio",
+                        value: formatDateOnly(proposal.responsibleBirthDate),
+                      },
+                    ]
+                  : []),
                 { label: "Produto", value: proposalProductName(proposal) },
                 { label: "Fornecedor", value: proposalSupplierName(proposal) ?? "—" },
                 { label: "Operador", value: proposalOperatorName(proposal) ?? "—" },

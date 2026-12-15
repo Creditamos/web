@@ -95,6 +95,11 @@ export interface CreditProposal {
   downPayment?: string | null
   assetType?: string | null
   licensePlate?: string | null
+  /** Quem autoriza pela empresa (PJ) ou o próprio cliente (PF). */
+  responsibleName?: string | null
+  responsibleCpf?: string | null
+  /** F28: AAAA-MM-DD, do sócio ou administrador. */
+  responsibleBirthDate?: string | null
   status: ProposalStatusEnum
   externalKey?: string | null
   acceptedAt?: string | null
