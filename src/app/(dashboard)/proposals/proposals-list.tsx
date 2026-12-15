@@ -118,6 +118,12 @@ const columns: DataTableColumn<CreditProposal>[] = [
         ) : isWithoutOperator(p) ? (
           <Tag tone="alert">Sem operador</Tag>
         ) : null}
+        {/* F21: operador sem confirmar o termo há mais de 24 h, ou que recusou. */}
+        {p.operatorTerm?.status === "DECLINED" ? (
+          <Tag tone="alert">Operador recusou o termo</Tag>
+        ) : p.operatorTerm?.overdue ? (
+          <Tag tone="alert">Termo pendente +24 h</Tag>
+        ) : null}
       </span>
     ),
   },

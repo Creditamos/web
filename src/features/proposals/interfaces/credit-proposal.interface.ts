@@ -26,6 +26,9 @@ export type ProposalEventType =
   | "BANK_DECISION"
   | "NO_BANK_AVAILABLE"
   | "NOTICE_SENT"
+  | "OPERATOR_TERM_SENT"
+  | "OPERATOR_TERM_ACCEPTED"
+  | "OPERATOR_TERM_DECLINED"
 
 /**
  * Evento da jornada da proposta (timeline). Espelha
@@ -93,8 +96,20 @@ export interface ProposalProductLine {
   name?: string
 }
 
+/** F21: termo de confidencialidade do operador atual da proposta. */
+export interface OperatorTermState {
+  status: "PENDING" | "ACCEPTED" | "DECLINED"
+  /** Primeiro link enviado ao operador atual. */
+  sentAt: string
+  decidedAt: string | null
+  /** Mais de 24 h sem a confirmação: alerta para o gestor. */
+  overdue: boolean
+}
+
 export interface CreditProposal {
   id: string
+  /** F21: null quando a proposta não tem operador ou foi assumida antes do termo. */
+  operatorTerm?: OperatorTermState | null
   /** P48: número curto e único da proposta (sequência do banco). */
   code?: number | null
   client: ProposalClient
@@ -302,6 +317,7 @@ export interface EvidenceAcceptance {
 export interface ProposalEvidence {
   partner: (EvidenceAcceptance & { linkSentAt: string | null }) | null
   client: (EvidenceAcceptance & { linkSentAt: string | null; signerName: string | null }) | null
-  operator: EvidenceAcceptance | null
+  /** F21: termos dos operadores que receberam os dados, em ordem. */
+  operators: (EvidenceAcceptance & { id: string; linkSentAt: string | null })[]
   conversation: ConversationMessage[]
 }

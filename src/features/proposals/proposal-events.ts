@@ -15,6 +15,9 @@ export const PROPOSAL_EVENT_LABELS: Record<ProposalEventType, string> = {
   BANK_DECISION: "Resposta do banco",
   NO_BANK_AVAILABLE: "Nenhum banco disponível",
   NOTICE_SENT: "Aviso enviado",
+  OPERATOR_TERM_SENT: "Termo enviado ao operador",
+  OPERATOR_TERM_ACCEPTED: "Operador confirmou o termo",
+  OPERATOR_TERM_DECLINED: "Operador recusou o termo",
 }
 
 const NOTICE_STAGE_LABELS: Record<string, string> = {
@@ -141,6 +144,19 @@ export function proposalEventSummary(event: ProposalEvent): string | null {
     }
     case "BANK_DECISION":
       return bankDecisionSummary(payload)
+    case "OPERATOR_TERM_SENT": {
+      const name = textValue(payload.operatorName)
+      return name ? `${name} recebeu o resumo e o link do termo, sem os dados do cliente` : null
+    }
+    case "OPERATOR_TERM_ACCEPTED": {
+      const name = textValue(payload.operatorName)
+      const saved = payload.signatureSource === "saved" ? " com a assinatura salva" : ""
+      return name ? `${name} confirmou${saved} e recebeu os dados do cliente` : null
+    }
+    case "OPERATOR_TERM_DECLINED": {
+      const name = textValue(payload.operatorName)
+      return name ? `${name} recusou; os dados do cliente continuam bloqueados para ele` : null
+    }
     case "NO_BANK_AVAILABLE": {
       if (payload.final === true) {
         const reason = textValue(payload.reasonLabel)

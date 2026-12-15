@@ -238,12 +238,37 @@ export function ProposalEvidenceView({
         </p>
       )}
 
-      <section className="flex flex-col gap-1">
-        <h3 className="text-sm font-semibold text-text-primary">Termo do operador</h3>
-        <p className="text-sm text-muted-foreground">
-          {evidence.operator ? "Assinado." : "Ainda não existe o termo do operador nesta proposta."}
-        </p>
-      </section>
+      {evidence.operators.length > 0 ? (
+        evidence.operators.map((operator) => (
+          <AcceptanceBlock
+            key={operator.id}
+            title="Termo de confidencialidade do operador"
+            description="Confirmado antes de receber os dados do cliente, pelo link enviado ao WhatsApp do operador."
+            acceptance={operator}
+            printable={printable}
+            signatureSrc={`/api/proposals/${proposalId}/operator-signature/${operator.id}`}
+            items={[
+              { label: "Operador", value: operator.name },
+              { label: "CPF", value: operator.document ? maskDocument(operator.document) : "—" },
+              {
+                label: "Link enviado para",
+                value: operator.phone ? formatPhoneIntl(operator.phone) : "—",
+              },
+              {
+                label: "Link enviado em",
+                value: operator.linkSentAt ? formatDateTime(operator.linkSentAt) : "—",
+              },
+            ]}
+          />
+        ))
+      ) : (
+        <section className="flex flex-col gap-1">
+          <h3 className="text-sm font-semibold text-text-primary">Termo do operador</h3>
+          <p className="text-sm text-muted-foreground">
+            Nenhum operador confirmou o termo desta proposta ainda.
+          </p>
+        </section>
+      )}
 
       <section className="flex flex-col gap-1">
         <h3 className="text-sm font-semibold text-text-primary">Conversa da indicação</h3>

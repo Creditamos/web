@@ -20,6 +20,7 @@ import { StageInputDialog } from "@/components/stage-input-dialog"
 import { StatusBadge } from "@/components/status-badge"
 import { useOperators } from "@/features/operators"
 import {
+  type OperatorTermState,
   PROPOSAL_STATUS_LABELS,
   PROPOSAL_STATUS_TONES,
   PROPOSAL_TRANSITION_LABELS,
@@ -49,6 +50,15 @@ import {
   maskDocument,
 } from "@/lib/format"
 import { Can } from "@/lib/scopes"
+
+/** F21: situação do termo de confidencialidade do operador atual. */
+function operatorTermLabel(term: OperatorTermState): string {
+  if (term.status === "ACCEPTED") {
+    return `Confirmado${term.decidedAt ? ` em ${formatDateTime(term.decidedAt)}` : ""}`
+  }
+  if (term.status === "DECLINED") return "Recusado"
+  return `Pendente desde ${formatDateTime(term.sentAt)}`
+}
 
 function confirmDescription(next: ProposalStatusEnum): string {
   switch (next) {
@@ -208,10 +218,32 @@ export default function ProposalDetailPage({
                 { label: "Produto", value: proposal.product ? proposalProductName(proposal) : "—" },
                 { label: "Fornecedor", value: proposalSupplierName(proposal) ?? "—" },
                 { label: "Operador", value: proposalOperatorName(proposal) ?? "—" },
+                ...(proposal.operatorTerm
+                  ? [
+                      {
+                        label: "Termo do operador",
+                        value: operatorTermLabel(proposal.operatorTerm),
+                      },
+                    ]
+                  : []),
                 { label: "Parceiro que indicou", value: proposalPartnerName(proposal) ?? "—" },
                 { label: "Representante", value: proposalRepresentativeName(proposal) ?? "—" },
               ]}
             />
+            {proposal.operatorTerm?.overdue ? (
+              <Alert
+                tone="warning"
+                title="Operador sem confirmar o termo há mais de 24 h"
+                className="mt-3"
+              >
+                Ele ainda não viu os dados do cliente. Fale com o operador ou troque o operador ou o
+                banco.
+              </Alert>
+            ) : proposal.operatorTerm?.status === "DECLINED" ? (
+              <Alert tone="warning" title="O operador recusou o termo" className="mt-3">
+                Os dados do cliente continuam bloqueados para ele. Troque o operador ou o banco.
+              </Alert>
+            ) : null}
             <Can scope="proposals:update">
               <OperatorAssign
                 proposalId={proposal.id}
