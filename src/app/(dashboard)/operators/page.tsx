@@ -6,6 +6,8 @@ import { Button } from "@/components/button"
 import { columnSortValues, DataTable, type DataTableColumn } from "@/components/data-table"
 import { EmptyState } from "@/components/empty-state"
 import { ErrorNote } from "@/components/error-note"
+import { FilterSelect } from "@/components/filter-select"
+import { OperatorCoverageNotice } from "@/components/operator-coverage-notice"
 import { PageHeader } from "@/components/page-header"
 import { Pagination } from "@/components/pagination"
 import { SearchInput } from "@/components/search-input"
@@ -14,11 +16,14 @@ import { SegmentedControl } from "@/components/segmented-control"
 import { StatusBadge } from "@/components/status-badge"
 import { TablePanel } from "@/components/table-panel"
 import { TableSkeleton } from "@/components/table-skeleton"
+import { Tag } from "@/components/tag"
 import type { Operator } from "@/features/operators"
 import { useDeleteOperator, useOperators } from "@/features/operators"
+import { useProducts } from "@/features/products"
 import { applyClientTable } from "@/hooks/use-client-table.hook"
 import { useUrlFilter } from "@/hooks/use-url-filter.hook"
 import { useUrlTableState } from "@/hooks/use-url-table-state.hook"
+import { summarizeAreaCodes } from "@/lib/area-codes"
 import { formatDate, formatPhoneIntl } from "@/lib/format"
 import { Can, useHasScope } from "@/lib/scopes"
 
@@ -36,7 +41,12 @@ const columns: DataTableColumn<Operator>[] = [
     key: "fullName",
     header: "Operador",
     sortValue: (operator) => operator.fullName,
-    cell: (operator) => <span className="text-text-primary">{operator.fullName}</span>,
+    cell: (operator) => (
+      <span className="flex items-center gap-2 text-text-primary">
+        {operator.fullName}
+        {operator.isDefault ? <Tag>Padrão</Tag> : null}
+      </span>
+    ),
   },
   {
     key: "supplier",
@@ -50,6 +60,36 @@ const columns: DataTableColumn<Operator>[] = [
       ) : (
         <span className="text-text-placeholder">—</span>
       ),
+  },
+  {
+    key: "products",
+    header: "Produtos",
+    sortValue: (operator) => operator.products.length,
+    cell: (operator) => (
+      <span
+        className="whitespace-nowrap text-text-secondary"
+        title={operator.products.map((product) => product.name).join(", ")}
+      >
+        {operator.products.length === 0
+          ? "—"
+          : operator.products.length <= 2
+            ? operator.products.map((product) => product.name).join(", ")
+            : `${operator.products.length} produtos`}
+      </span>
+    ),
+  },
+  {
+    key: "areaCodes",
+    header: "DDDs",
+    sortValue: (operator) => operator.areaCodes.length,
+    cell: (operator) => (
+      <span
+        className="line-clamp-2 max-w-[260px] text-text-secondary"
+        title={operator.areaCodes.join(", ")}
+      >
+        {summarizeAreaCodes(operator.areaCodes)}
+      </span>
+    ),
   },
   {
     key: "phone",
@@ -90,11 +130,22 @@ export default function OperatorsPage() {
   )
     ? (situacao as ActiveFilter)
     : "all"
+  const [productId, setProductId] = useUrlFilter("produto", "")
+  const { data: products } = useProducts()
+  const productOptions = (products ?? [])
+    .filter((product) => product.isActive)
+    .map((product) => ({
+      value: product.id,
+      label: `${product.supplier ?? ""} · ${product.name}`,
+    }))
   const {
     data: operators,
     isLoading,
     error,
-  } = useOperators(activeFilter === "all" ? undefined : activeFilter === "active")
+  } = useOperators(
+    activeFilter === "all" ? undefined : activeFilter === "active",
+    productId || undefined,
+  )
   const deleteOperator = useDeleteOperator()
   const { state, setSearch, toggleSort, setPage } = useUrlTableState({ sortKey: "fullName" })
 
@@ -128,6 +179,8 @@ export default function OperatorsPage() {
       />
       <SectionTabs section="products-partners" />
 
+      <OperatorCoverageNotice />
+
       <TablePanel
         toolbar={
           // Busca primeiro e filtro ao lado, como nas outras listas (P14).
@@ -137,6 +190,12 @@ export default function OperatorsPage() {
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Buscar por nome, banco ou telefone"
               containerClassName="max-w-[380px]"
+            />
+            <FilterSelect
+              label="Produto"
+              value={productId}
+              options={productOptions}
+              onValueChange={setProductId}
             />
             <SegmentedControl
               options={ACTIVE_OPTIONS}

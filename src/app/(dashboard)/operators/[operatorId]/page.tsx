@@ -19,6 +19,7 @@ import {
   useReactivateOperator,
   useUpdateOperator,
 } from "@/features/operators"
+import { summarizeAreaCodes } from "@/lib/area-codes"
 import { formatDate, formatDateOnly, formatPhoneIntl, maskDocument } from "@/lib/format"
 import { Can } from "@/lib/scopes"
 
@@ -83,6 +84,9 @@ export default function OperatorDetailPage({
     email: operator.email ?? "",
     rg: operator.rg ?? "",
     birth_date: operator.birthDate?.slice(0, 10) ?? "",
+    product_ids: operator.products.map((product) => product.id),
+    area_codes: operator.areaCodes,
+    is_default: operator.isDefault,
   }
 
   return (
@@ -112,6 +116,7 @@ export default function OperatorDetailPage({
             <Card.Content>
               <Can scope="operators:update" fallback={<OperatorReadOnly operator={operator} />}>
                 <OperatorForm
+                  operatorId={operator.id}
                   initialValues={initialValues}
                   submitLabel="Salvar alterações"
                   submitting={updateOperator.isPending}
@@ -135,6 +140,14 @@ export default function OperatorDetailPage({
                     label: "Banco",
                     value: `${operator.supplier?.code ?? ""} ${operator.supplier?.name ?? "—"}`,
                   },
+                  { label: "Operador padrão", value: operator.isDefault ? "Sim" : "Não" },
+                  {
+                    label: "Produtos",
+                    value: operator.products.length
+                      ? operator.products.map((product) => product.name).join(", ")
+                      : "Nenhum",
+                  },
+                  { label: "DDDs", value: summarizeAreaCodes(operator.areaCodes) },
                   { label: "CPF", value: maskDocument(operator.cpf) },
                   { label: "RG", value: operator.rg ?? "—" },
                   { label: "Nascimento", value: formatDateOnly(operator.birthDate) },

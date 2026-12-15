@@ -7,4 +7,7 @@ export interface OperatorSubmitValues {
   email?: string
   rg?: string
   birth_date?: string
+  product_ids?: string[]
+  area_codes?: string[]
+  is_default?: boolean
 }

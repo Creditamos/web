@@ -1,12 +1,15 @@
 "use client"
 
 import { useState } from "react"
+import { Alert } from "@/components/alert"
+import { AreaCodePicker } from "@/components/area-code-picker"
 import { Button } from "@/components/button"
 import { ErrorNote } from "@/components/error-note"
 import { FormField } from "@/components/form-field"
 import { Input } from "@/components/input"
 import { NativeSelect } from "@/components/select-native"
-import type { OperatorSubmitValues } from "@/features/operators"
+import { type OperatorSubmitValues, useOperators } from "@/features/operators"
+import { useProducts } from "@/features/products"
 import { useSuppliers } from "@/features/suppliers"
 import { maskCpfInput, maskPhoneInput } from "@/lib/format"
 
@@ -19,9 +22,14 @@ export interface OperatorFormInitialValues {
   email?: string
   rg?: string
   birth_date?: string
+  product_ids?: string[]
+  area_codes?: string[]
+  is_default?: boolean
 }
 
 interface OperatorFormProps {
+  /** Na edição: o próprio operador, para o aviso de troca do operador padrão. */
+  operatorId?: string
   initialValues?: OperatorFormInitialValues
   submitLabel: string
   submitting?: boolean
@@ -47,6 +55,7 @@ function cleanOptional(value: string | undefined): string | undefined {
 }
 
 export function OperatorForm({
+  operatorId,
   initialValues,
   submitLabel,
   submitting = false,
@@ -68,6 +77,40 @@ export function OperatorForm({
   const [email, setEmail] = useState(initialValues?.email ?? "")
   const [rg, setRg] = useState(initialValues?.rg ?? "")
   const [birthDate, setBirthDate] = useState(initialValues?.birth_date ?? "")
+  const [productIds, setProductIds] = useState<Set<string>>(
+    new Set(initialValues?.product_ids ?? []),
+  )
+  const [areaCodes, setAreaCodes] = useState<Set<string>>(new Set(initialValues?.area_codes ?? []))
+  const [isDefault, setIsDefault] = useState(initialValues?.is_default ?? false)
+
+  // F05: só os produtos do banco escolhido (os inativos só se já marcados).
+  const { data: allProducts } = useProducts()
+  const supplierProducts = (allProducts ?? []).filter(
+    (product) =>
+      product.supplierId === supplierId && (product.isActive || productIds.has(product.id)),
+  )
+
+  // D01: quem é hoje o padrão do banco, para avisar que deixa de ser.
+  const { data: operators } = useOperators()
+  const currentDefault = operators?.find(
+    (operator) =>
+      operator.isDefault && operator.supplier?.id === supplierId && operator.id !== operatorId,
+  )
+
+  const changeSupplier = (next: string) => {
+    setSupplierId(next)
+    // Os produtos são do banco: trocar o banco limpa a seleção.
+    if (next !== supplierId) setProductIds(new Set())
+  }
+
+  const toggleProduct = (id: string, checked: boolean) => {
+    setProductIds((previous) => {
+      const next = new Set(previous)
+      if (checked) next.add(id)
+      else next.delete(id)
+      return next
+    })
+  }
 
   const handleSubmit = (e: React.SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -80,6 +123,9 @@ export function OperatorForm({
       email: cleanOptional(email),
       rg: cleanOptional(rg),
       birth_date: cleanOptional(birthDate),
+      product_ids: [...productIds],
+      area_codes: [...areaCodes].sort(),
+      is_default: isDefault,
     })
   }
 
@@ -92,7 +138,7 @@ export function OperatorForm({
             <NativeSelect
               id="operator-supplier"
               value={supplierId}
-              onChange={(e) => setSupplierId(e.target.value)}
+              onChange={(e) => changeSupplier(e.target.value)}
               required
             >
               <option value="">Selecione um banco</option>
@@ -116,6 +162,76 @@ export function OperatorForm({
             />
           </FormField>
         </div>
+      </section>
+
+      <section className="space-y-3">
+        <div>
+          <h2 className="text-sm font-semibold text-foreground">Produtos que atende</h2>
+          <p className="text-sm text-text-secondary">
+            O operador recebe só propostas destes produtos do banco dele.
+          </p>
+        </div>
+        {!supplierId ? (
+          <p className="text-sm text-text-secondary">Escolha o banco para ver os produtos.</p>
+        ) : supplierProducts.length === 0 ? (
+          <p className="text-sm text-text-secondary">Este banco não tem produtos cadastrados.</p>
+        ) : (
+          <fieldset className="grid gap-3 sm:grid-cols-2">
+            <legend className="sr-only">Produtos que o operador atende</legend>
+            {supplierProducts.map((product) => (
+              <label
+                key={product.id}
+                className="flex cursor-pointer items-start gap-3 text-sm text-text-primary"
+              >
+                <input
+                  type="checkbox"
+                  className="mt-0.5 size-4 accent-[var(--color-brand-primary)]"
+                  checked={productIds.has(product.id)}
+                  onChange={(event) => toggleProduct(product.id, event.target.checked)}
+                />
+                <span>
+                  {product.code} · {product.name}
+                  {product.isActive ? null : (
+                    <span className="block text-xs text-text-secondary">Produto inativo</span>
+                  )}
+                </span>
+              </label>
+            ))}
+          </fieldset>
+        )}
+      </section>
+
+      <section className="space-y-3">
+        <div>
+          <h2 className="text-sm font-semibold text-foreground">DDDs que atende</h2>
+          <p className="text-sm text-text-secondary">
+            A proposta vai para o operador que atende o DDD do telefone do cliente.
+          </p>
+        </div>
+        <AreaCodePicker value={areaCodes} onChange={setAreaCodes} />
+      </section>
+
+      <section className="space-y-3">
+        <label className="flex cursor-pointer items-start gap-3 text-sm text-text-primary">
+          <input
+            type="checkbox"
+            className="mt-0.5 size-4 accent-[var(--color-brand-primary)]"
+            checked={isDefault}
+            onChange={(event) => setIsDefault(event.target.checked)}
+          />
+          <span>
+            <span className="font-semibold">Operador padrão do banco</span>
+            <span className="block text-text-secondary">
+              Recebe as propostas dos DDDs que nenhum operador do banco atende. Só um por banco.
+            </span>
+          </span>
+        </label>
+        {isDefault && currentDefault && !initialValues?.is_default ? (
+          <Alert tone="warning" title="O banco já tem um operador padrão">
+            Hoje o padrão é {currentDefault.fullName}. Ao salvar, {currentDefault.fullName} deixa de
+            ser o padrão.
+          </Alert>
+        ) : null}
       </section>
 
       <section className="space-y-4">
