@@ -8,9 +8,32 @@ export const PROPOSAL_EVENT_LABELS: Record<ProposalEventType, string> = {
   CLIENT_DECLINED: "Cliente recusou a proposta",
   SUBMITTED_TO_PORTAL: "Enviada para pré-análise do portal",
   PORTAL_RESPONSE: "Resposta do portal do banco",
-  OPERATOR_ASSIGNED: "Operador regional designado",
+  OPERATOR_ASSIGNED: "Operador designado",
   OPERATOR_DECISION: "Decisão do operador registrada",
   STATUS_CHANGED: "Status alterado",
+}
+
+/** F07: por que o operador foi escolhido. */
+function operatorRoutingSummary(
+  name: string | null,
+  reason: string,
+  areaCode: string | null,
+): string {
+  const ddd = areaCode ? `DDD ${areaCode}` : "DDD não identificado"
+  switch (reason) {
+    case "area-code":
+      return `${name} · atende o ${ddd}`
+    case "least-open":
+      return `${name} · ${ddd}, com menos propostas em aberto`
+    case "round-robin":
+      return `${name} · ${ddd}, rodízio no empate`
+    case "default":
+      return `${name} · operador padrão do banco (nenhum operador atende o ${ddd})`
+    case "unassigned":
+      return `Sem operador · nenhum operador atende o ${ddd} e o banco não tem operador padrão`
+    default:
+      return name ?? reason
+  }
 }
 
 export function proposalEventLabel(eventType: string): string {
@@ -52,6 +75,9 @@ export function proposalEventSummary(event: ProposalEvent): string | null {
     }
     case "OPERATOR_ASSIGNED": {
       const name = textValue(payload.operatorName)
+      const reason = textValue(payload.reason)
+      if (reason) return operatorRoutingSummary(name, reason, textValue(payload.areaCode))
+      // Eventos de antes da F07 guardavam a região.
       const region = textValue(payload.region)
       if (name && region) return `${name} (${region})`
       return name

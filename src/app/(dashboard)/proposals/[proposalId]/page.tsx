@@ -3,6 +3,7 @@
 import { TrashIcon } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { use, useState } from "react"
+import { Alert } from "@/components/alert"
 import { BackLink } from "@/components/back-link"
 import { Button } from "@/components/button"
 import { Card } from "@/components/Card"
@@ -132,7 +133,15 @@ export default function ProposalDetailPage({
             <DetailList
               items={[
                 { label: "Valor solicitado", value: formatCurrency(proposal.requestedAmount) },
-                { label: "Limite pré-aprovado", value: formatCurrency(proposal.preApprovedLimit) },
+                // F27: sem pré-análise, o limite só existe nas propostas antigas.
+                ...(proposal.preApprovedLimit
+                  ? [
+                      {
+                        label: "Limite pré-aprovado",
+                        value: formatCurrency(proposal.preApprovedLimit),
+                      },
+                    ]
+                  : []),
                 { label: "Atualizada em", value: formatDateTime(proposal.updatedAt) },
               ]}
             />
@@ -173,7 +182,11 @@ export default function ProposalDetailPage({
               ]}
             />
             <Can scope="proposals:update">
-              <OperatorAssign proposalId={proposal.id} operatorId={proposal.operator?.id ?? null} />
+              <OperatorAssign
+                proposalId={proposal.id}
+                operatorId={proposal.operator?.id ?? null}
+                awaitingOperator={proposal.status === "AWAITING_OPERATOR"}
+              />
             </Can>
           </Card.Content>
         </Card>
@@ -350,9 +363,11 @@ function ProposalTimeline({ events }: { events: ProposalEvent[] }) {
 function OperatorAssign({
   proposalId,
   operatorId,
+  awaitingOperator,
 }: {
   proposalId: string
   operatorId: string | null
+  awaitingOperator: boolean
 }) {
   const { data: operators } = useOperators(true)
   const updateOperator = useUpdateProposalOperator()
@@ -370,6 +385,12 @@ function OperatorAssign({
   return (
     <div className="mt-4 space-y-2 border-t border-border pt-4">
       <Label htmlFor="proposal-operator">Operador responsável</Label>
+      {awaitingOperator && !operatorId ? (
+        <Alert tone="warning" title="Proposta sem operador">
+          Nenhum operador do banco atende o DDD do cliente e o banco não tem operador padrão.
+          Escolha um operador abaixo.
+        </Alert>
+      ) : null}
       <NativeSelect
         id="proposal-operator"
         value={operatorId ?? ""}

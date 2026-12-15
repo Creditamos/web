@@ -15,6 +15,7 @@ import { SearchInput } from "@/components/search-input"
 import { StatusBadge } from "@/components/status-badge"
 import { TablePanel } from "@/components/table-panel"
 import { TableSkeleton } from "@/components/table-skeleton"
+import { Tag } from "@/components/tag"
 import { useProducts } from "@/features/products"
 import {
   type CreditProposal,
@@ -42,6 +43,10 @@ const STATUS_OPTIONS: Array<{ value: ProposalStatusEnum; label: string }> = PROP
 )
 
 // Figma T06: Proposta · Cliente · Produto · Valor · Criada em · Status (sem coluna de ações).
+function isWithoutOperator(proposal: CreditProposal): boolean {
+  return proposal.status === "AWAITING_OPERATOR" && !proposal.operator
+}
+
 const columns: DataTableColumn<CreditProposal>[] = [
   {
     key: "code",
@@ -98,9 +103,13 @@ const columns: DataTableColumn<CreditProposal>[] = [
     header: "Status",
     sortValue: (p) => p.status,
     cell: (p) => (
-      <StatusBadge tone={PROPOSAL_STATUS_TONES[p.status]}>
-        {PROPOSAL_STATUS_LABELS[p.status]}
-      </StatusBadge>
+      <span className="flex flex-wrap items-center gap-1.5">
+        <StatusBadge tone={PROPOSAL_STATUS_TONES[p.status]}>
+          {PROPOSAL_STATUS_LABELS[p.status]}
+        </StatusBadge>
+        {/* F07: ninguém atende o DDD e o banco não tem operador padrão. */}
+        {isWithoutOperator(p) ? <Tag tone="alert">Sem operador</Tag> : null}
+      </span>
     ),
   },
 ]
