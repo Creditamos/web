@@ -8,8 +8,9 @@ import { ClientPicker, type ClientPickerValue } from "@/components/client-picker
 import { ErrorNote } from "@/components/error-note"
 import { Input } from "@/components/input"
 import { NativeSelect } from "@/components/select-native"
-import { useClientClassifications } from "@/features/clients"
+import { useClientClassifications, useClientProductLines } from "@/features/clients"
 import { type Lead, useApprovePartner, useLead } from "@/features/leads"
+import { useProductClasses } from "@/features/products"
 import { maskDocument } from "@/lib/format"
 import { Can } from "@/lib/scopes"
 
@@ -33,14 +34,34 @@ export function LeadApproval({ lead }: { lead: Lead }) {
   const [subclassId, setSubclassId] = useState("")
   const [document, setDocument] = useState(lead.documentNumber ?? "")
   const [representative, setRepresentative] = useState<ClientPickerValue | null>(lead.inviter)
+  // D16: os produtos vêm marcados com os do representante, e a equipe ajusta aqui.
+  const [products, setProducts] = useState<Set<string> | null>(null)
+  const { data: productClasses } = useProductClasses()
+  const representativeLines = useClientProductLines(representative?.id ?? "", !!representative)
 
   useEffect(() => {
     setPersonType(guessPersonType(lead))
     setSubclassId("")
     setDocument(lead.documentNumber ?? "")
     setRepresentative(lead.inviter)
+    setProducts(null)
     approve.reset()
   }, [lead.id])
+
+  // Troca de representante: os produtos voltam a ser os dele.
+  useEffect(() => {
+    setProducts(null)
+  }, [representative?.id])
+  const productLines = (productClasses ?? []).flatMap((productClass) => productClass.subclasses)
+  const selectedProducts: Set<string> =
+    products ??
+    new Set(representative ? (representativeLines.data ?? []).map((line) => line.id) : [])
+  const toggleProduct = (id: string, checked: boolean) => {
+    const next = new Set(selectedProducts)
+    if (checked) next.add(id)
+    else next.delete(id)
+    setProducts(next)
+  }
 
   const subclasses = useMemo(
     () =>
@@ -104,6 +125,7 @@ export function LeadApproval({ lead }: { lead: Lead }) {
               person_type: personType,
               document_number: digits,
               master_agent_id: representative?.id ?? null,
+              product_line_ids: [...selectedProducts],
             },
           })
         }}
@@ -113,7 +135,7 @@ export function LeadApproval({ lead }: { lead: Lead }) {
           <p className="text-xs text-text-secondary">
             Cria o cadastro de parceiro com estes dados.
             {lead.inviter
-              ? ` Entra na rede de ${lead.inviter.name} e recebe os produtos que ele pode indicar.`
+              ? ` Entra na rede de ${lead.inviter.name}, com os produtos marcados abaixo.`
               : ""}{" "}
             Os dados bancários e documentos você completa depois em Editar cadastro.
           </p>
@@ -195,6 +217,44 @@ export function LeadApproval({ lead }: { lead: Lead }) {
             />
           </div>
         </div>
+
+        <fieldset className="flex flex-col gap-2 text-sm text-text-secondary">
+          <legend className="mb-1.5">
+            Produtos que pode indicar
+            {representative ? (
+              <span className="block text-xs">
+                Já vêm marcados os de {representative.name}; ajuste se precisar.
+              </span>
+            ) : null}
+          </legend>
+          {representative && representativeLines.isLoading ? (
+            <span className="text-xs">Carregando os produtos do representante…</span>
+          ) : (
+            <div className="grid gap-2 sm:grid-cols-2">
+              {productLines.map((line) => (
+                <label
+                  key={line.id}
+                  className="flex cursor-pointer items-start gap-2.5 text-sm text-text-primary"
+                >
+                  <input
+                    type="checkbox"
+                    checked={selectedProducts.has(line.id)}
+                    onChange={(event) => toggleProduct(line.id, event.target.checked)}
+                    className="mt-0.5 size-[18px] shrink-0 rounded-[4px] border-border-default accent-brand-primary"
+                  />
+                  <span>
+                    {line.code} · {line.name}
+                  </span>
+                </label>
+              ))}
+            </div>
+          )}
+          {selectedProducts.size === 0 && !representativeLines.isLoading ? (
+            <span className="text-xs text-status-awaiting-fg">
+              Sem produto marcado, o bot não oferece nada para indicar.
+            </span>
+          ) : null}
+        </fieldset>
 
         {approve.error ? (
           <ErrorNote>Não foi possível aprovar. {approve.error.message}</ErrorNote>

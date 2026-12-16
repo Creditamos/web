@@ -12,6 +12,8 @@ export interface ApprovePartnerInput {
   document_number?: string
   /** `null`: sem representante. Sem o campo, usa quem convidou. */
   master_agent_id?: string | null
+  /** Linhas de produto marcadas na aprovação (D16). */
+  product_line_ids?: string[]
 }
 
 interface ApprovePartnerVariables {
