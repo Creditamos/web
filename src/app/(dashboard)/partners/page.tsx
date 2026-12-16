@@ -314,7 +314,9 @@ export default function PartnersPage() {
             </Dialog.Description>
           </Dialog.Header>
           <Dialog.Body>
-            {creditamosInvite ? <PartnerInvite partnerId={null} inviterName={null} /> : null}
+            {creditamosInvite ? (
+              <PartnerInvite partnerId={null} inviterName={null} variant="compact" />
+            ) : null}
           </Dialog.Body>
         </Dialog.Content>
       </Dialog>

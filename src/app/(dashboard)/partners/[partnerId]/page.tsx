@@ -1,6 +1,6 @@
 "use client"
 
-import { PencilIcon } from "lucide-react"
+import { FileTextIcon, MessageCircleIcon, PencilIcon, UsersIcon } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { use, useMemo } from "react"
@@ -8,11 +8,12 @@ import { BackLink } from "@/components/back-link"
 import { Button } from "@/components/button"
 import { Card } from "@/components/Card"
 import { DataTable, type DataTableColumn } from "@/components/data-table"
-import { DetailList } from "@/components/detail-list"
+import { EmptyState } from "@/components/empty-state"
 import { ErrorNote } from "@/components/error-note"
 import { Loading } from "@/components/loading"
 import { PageHeader } from "@/components/page-header"
 import { PartnerInvite } from "@/components/partner-invite-card"
+import { StatCard } from "@/components/stat-card"
 import { StatusBadge } from "@/components/status-badge"
 import { TableSkeleton } from "@/components/table-skeleton"
 import { Tag } from "@/components/tag"
@@ -105,17 +106,37 @@ export default function PartnerDetailPage({ params }: { params: Promise<{ partne
     )
   }
 
+  const directCount = direct.length
+  const whole = networkSize(partner.id, children)
+  const whatsapp = partner.phone ? `https://wa.me/${partner.phone.replace(/\D/g, "")}` : null
+  const subtitle = [
+    partnerTypeLabel(partner),
+    `código ${partner.code}`,
+    partner.representative ? `na rede de ${partner.representative.name}` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ")
+
   return (
     <div className="space-y-6">
       <PageHeader
         breadcrumb={<BackLink href="/partners" label="Parceiros" />}
         title={partner.name}
-        description={`${partnerTypeLabel(partner)} · ${partner.code}`}
+        description={subtitle}
         actions={
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <StatusBadge tone={partner.isActive ? "success" : "muted"}>
               {partner.isActive ? "Ativo" : "Inativo"}
             </StatusBadge>
+            {whatsapp ? (
+              <Button
+                variant="outline"
+                onClick={() => window.open(whatsapp, "_blank", "noopener,noreferrer")}
+              >
+                <MessageCircleIcon />
+                WhatsApp
+              </Button>
+            ) : null}
             <Can scope="clients:update">
               <Link href={`/clients/${partner.id}`}>
                 <Button variant="outline">
@@ -128,83 +149,13 @@ export default function PartnerDetailPage({ params }: { params: Promise<{ partne
         }
       />
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <Card.Header>
-            <Card.Title>Cadastro</Card.Title>
-          </Card.Header>
-          <Card.Content>
-            <DetailList
-              items={[
-                { label: "Tipo de parceiro", value: partnerTypeLabel(partner) },
-                {
-                  label: partner.personType === "CORPORATE" ? "CNPJ" : "CPF",
-                  value: maskDocument(partner.documentNumber),
-                },
-                {
-                  label: "WhatsApp (o bot reconhece por ele)",
-                  value: partner.phone ? formatPhoneIntl(partner.phone) : "Sem telefone",
-                },
-                { label: "E-mail", value: partner.email ?? "—" },
-                {
-                  label: "Representante",
-                  value: partner.representative ? (
-                    <Link
-                      href={representativeHref(partner.representative)}
-                      className="text-primary hover:underline"
-                    >
-                      {partner.representative.name}
-                    </Link>
-                  ) : (
-                    "—"
-                  ),
-                },
-                {
-                  label: "Produtos que pode indicar",
-                  value: partner.productLines.length
-                    ? partner.productLines.map((line) => line.name).join(", ")
-                    : "Nenhum (o bot não oferece produtos)",
-                },
-                { label: "Parceiro desde", value: formatDate(partner.createdAt) },
-              ]}
-            />
-          </Card.Content>
-        </Card>
-
-        <Card>
-          <Card.Header>
-            <Card.Title>Números</Card.Title>
-          </Card.Header>
-          <Card.Content>
-            <DetailList
-              items={[
-                { label: "Indicações no mês", value: String(partner.indicationsMonth) },
-                { label: "Indicações no total", value: String(partner.indicationsTotal) },
-                {
-                  label: "Última indicação",
-                  value: partner.lastIndicationAt ? formatDate(partner.lastIndicationAt) : "—",
-                },
-                { label: "Parceiros diretos", value: String(direct.length) },
-                { label: "Rede inteira", value: String(networkSize(partner.id, children)) },
-                {
-                  label: "Cadastros pelo convite",
-                  value: `${partner.inviteSignups} (${partner.inviteApproved} ${
-                    partner.inviteApproved === 1 ? "aprovado" : "aprovados"
-                  })`,
-                },
-              ]}
-            />
-          </Card.Content>
-        </Card>
-      </div>
-
       <Card>
         <Card.Header>
           <div>
-            <Card.Title>Link de convite</Card.Title>
+            <Card.Title>Convite para a rede</Card.Title>
             <Card.Description>
-              Link próprio de {partner.name} para convidar a rede dele. Quem se cadastra por ele
-              chega em Contatos já ligado a {partner.name}; depois da aprovação, entra na rede.
+              Quem se cadastra pelo link de {partner.name} chega em Contatos já ligado a ele e,
+              depois da aprovação, entra na rede.
             </Card.Description>
           </div>
         </Card.Header>
@@ -214,6 +165,130 @@ export default function PartnerDetailPage({ params }: { params: Promise<{ partne
             inviterName={partner.name}
             sendToPhone={partner.phone}
           />
+        </Card.Content>
+      </Card>
+
+      <div className="grid grid-cols-2 gap-3 sm:gap-6 xl:grid-cols-4">
+        <StatCard
+          label="Indicações no mês"
+          value={partner.indicationsMonth}
+          hint={
+            partner.lastIndicationAt
+              ? `Última em ${formatDate(partner.lastIndicationAt)}`
+              : "Nenhuma indicação ainda"
+          }
+        />
+        <StatCard
+          label="Indicações no total"
+          value={partner.indicationsTotal}
+          hint={`Parceiro desde ${formatDate(partner.createdAt)}`}
+        />
+        <StatCard
+          label="Parceiros na rede"
+          value={whole}
+          hint={`${directCount} ${directCount === 1 ? "direto" : "diretos"}`}
+        />
+        <StatCard
+          label="Produtos habilitados"
+          value={partner.productLines.length}
+          hint={
+            partner.productLines.length ? "O bot oferece só esses" : "O bot não oferece produtos"
+          }
+        />
+      </div>
+
+      <Card>
+        <Card.Header>
+          <Card.Title>Cadastro</Card.Title>
+        </Card.Header>
+        <Card.Content>
+          <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+            {[
+              { label: "Tipo", value: partnerTypeLabel(partner) },
+              {
+                label: partner.personType === "CORPORATE" ? "CNPJ" : "CPF",
+                value: maskDocument(partner.documentNumber),
+              },
+              {
+                label: "WhatsApp (o bot reconhece por ele)",
+                value: partner.phone ? (
+                  formatPhoneIntl(partner.phone)
+                ) : (
+                  <span className="text-status-awaiting-fg">Sem WhatsApp: o bot não reconhece</span>
+                ),
+              },
+              { label: "E-mail", value: partner.email ?? "—" },
+              {
+                label: "Representante",
+                value: partner.representative ? (
+                  <Link
+                    href={representativeHref(partner.representative)}
+                    className="text-primary hover:underline"
+                  >
+                    {partner.representative.name}
+                  </Link>
+                ) : (
+                  "—"
+                ),
+              },
+              { label: "Parceiro desde", value: formatDate(partner.createdAt) },
+            ].map((item) => (
+              <div key={item.label} className="flex min-w-0 flex-col gap-1">
+                <dt className="text-xs text-text-secondary">{item.label}</dt>
+                <dd className="text-sm font-medium [overflow-wrap:anywhere] text-text-primary">
+                  {item.value}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <div className="flex flex-col gap-2 border-t border-border pt-4">
+            <p className="text-xs text-text-secondary">Produtos que pode indicar</p>
+            {partner.productLines.length ? (
+              <div className="flex flex-wrap gap-1.5">
+                {partner.productLines.map((line) => (
+                  <Tag key={line.code}>{line.name}</Tag>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-status-awaiting-fg">
+                Nenhum. Marque os produtos em Editar cadastro para o bot oferecer.
+              </p>
+            )}
+          </div>
+        </Card.Content>
+      </Card>
+
+      <Card>
+        <Card.Header>
+          <div>
+            <Card.Title>Indicações</Card.Title>
+            <Card.Description>
+              Propostas que {partner.name} indicou, da mais nova para a mais antiga.
+            </Card.Description>
+          </div>
+        </Card.Header>
+        <Card.Content>
+          {indications.isLoading ? (
+            <TableSkeleton />
+          ) : indications.error ? (
+            <ErrorNote>
+              Não foi possível carregar as indicações. {indications.error.message}
+            </ErrorNote>
+          ) : indications.data?.length ? (
+            <DataTable
+              hideActions
+              columns={indicationColumns}
+              rows={indications.data}
+              getRowId={(i) => i.id}
+              onRowClick={(i) => router.push(`/proposals/${i.id}`)}
+            />
+          ) : (
+            <EmptyState
+              icon={<FileTextIcon className="size-5" />}
+              title="Nenhuma indicação ainda"
+              description="As propostas indicadas pelo WhatsApp aparecem aqui."
+            />
+          )}
         </Card.Content>
       </Card>
 
@@ -236,37 +311,11 @@ export default function PartnerDetailPage({ params }: { params: Promise<{ partne
               onRowClick={(p) => router.push(`/partners/${p.id}`)}
             />
           ) : (
-            <p className="text-sm text-muted-foreground">Nenhum parceiro na rede dele ainda.</p>
-          )}
-        </Card.Content>
-      </Card>
-
-      <Card>
-        <Card.Header>
-          <div>
-            <Card.Title>Indicações</Card.Title>
-            <Card.Description>
-              Propostas que este parceiro indicou, da mais nova para a mais antiga.
-            </Card.Description>
-          </div>
-        </Card.Header>
-        <Card.Content>
-          {indications.isLoading ? (
-            <TableSkeleton />
-          ) : indications.error ? (
-            <ErrorNote>
-              Não foi possível carregar as indicações. {indications.error.message}
-            </ErrorNote>
-          ) : indications.data?.length ? (
-            <DataTable
-              hideActions
-              columns={indicationColumns}
-              rows={indications.data}
-              getRowId={(i) => i.id}
-              onRowClick={(i) => router.push(`/proposals/${i.id}`)}
+            <EmptyState
+              icon={<UsersIcon className="size-5" />}
+              title="Ninguém na rede ainda"
+              description="Envie o link de convite: quem for aprovado aparece aqui."
             />
-          ) : (
-            <p className="text-sm text-muted-foreground">Nenhuma indicação ainda.</p>
           )}
         </Card.Content>
       </Card>
