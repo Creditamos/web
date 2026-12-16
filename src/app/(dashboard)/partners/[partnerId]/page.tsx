@@ -138,7 +138,8 @@ export default function PartnerDetailPage({ params }: { params: Promise<{ partne
               </Button>
             ) : null}
             <Can scope="clients:update">
-              <Link href={`/clients/${partner.id}`}>
+              {/* F38: abre direto o formulário, na aba Organização. */}
+              <Link href={`/clients/${partner.id}?aba=organizacao`}>
                 <Button variant="outline">
                   <PencilIcon />
                   Editar cadastro
@@ -251,7 +252,14 @@ export default function PartnerDetailPage({ params }: { params: Promise<{ partne
               </div>
             ) : (
               <p className="text-sm text-status-awaiting-fg">
-                Nenhum. Marque os produtos em Editar cadastro para o bot oferecer.
+                Nenhum.{" "}
+                <Link
+                  href={`/clients/${partner.id}`}
+                  className="font-medium underline underline-offset-2"
+                >
+                  Marque os produtos no cadastro
+                </Link>{" "}
+                para o bot oferecer.
               </p>
             )}
           </div>

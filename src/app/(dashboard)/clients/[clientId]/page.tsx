@@ -36,6 +36,7 @@ import {
   proposalStatusLabel,
   useClientProposals,
 } from "@/features/proposals"
+import { useUrlFilter } from "@/hooks/use-url-filter.hook"
 import {
   formatCurrency,
   formatDate,
@@ -47,6 +48,21 @@ import {
 import { Can } from "@/lib/scopes"
 
 type ClientTab = "overview" | "organization" | "proposals" | "network" | "documents"
+
+/**
+ * F38 (PROD-06): a aba fica no endereço (`?aba=organizacao`), para um link
+ * abrir direto nela e voltar ou recarregar manter a aba.
+ */
+const TAB_PARAM: Record<ClientTab, string> = {
+  overview: "",
+  organization: "organizacao",
+  network: "rede",
+  proposals: "propostas",
+  documents: "documentos",
+}
+const TAB_BY_PARAM: Record<string, ClientTab> = Object.fromEntries(
+  Object.entries(TAB_PARAM).map(([tab, param]) => [param, tab as ClientTab]),
+)
 
 import { ClientNetworkTab } from "./client-network-tab"
 import { ClientProductLinesCard } from "./client-product-lines-card"
@@ -137,7 +153,9 @@ export default function ClientDetailPage({ params }: { params: Promise<{ clientI
   const updateClient = useUpdateClient()
   const saveDocuments = useSaveClientDocuments()
 
-  const [activeTab, setActiveTab] = useState<ClientTab>("overview")
+  const [tabParam, setTabParam] = useUrlFilter("aba")
+  const requestedTab: ClientTab = TAB_BY_PARAM[tabParam] ?? "overview"
+  const setActiveTab = (tab: ClientTab) => setTabParam(TAB_PARAM[tab])
   const [confirmDeactivate, setConfirmDeactivate] = useState(false)
 
   if (isLoading) {
@@ -175,6 +193,10 @@ export default function ClientDetailPage({ params }: { params: Promise<{ clientI
     // P22: a aba existia mas não era listada, então não havia como enviar os documentos.
     { id: "documents" as ClientTab, label: "Documentos" },
   ]
+  // Endereço com aba que este cliente não tem (ex.: rede) abre a Visão geral.
+  const activeTab: ClientTab = displayTabs.some(({ id }) => id === requestedTab)
+    ? requestedTab
+    : "overview"
 
   return (
     <div className="space-y-6">
