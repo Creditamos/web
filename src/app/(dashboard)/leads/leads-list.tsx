@@ -1,6 +1,7 @@
 "use client"
 
 import { InboxIcon, PaperclipIcon, SearchIcon } from "lucide-react"
+import { useMemo } from "react"
 import { columnSortValues, DataTable, type DataTableColumn } from "@/components/data-table"
 import { EmptyState } from "@/components/empty-state"
 import { ErrorNote } from "@/components/error-note"
@@ -22,6 +23,7 @@ import {
   type LeadStatus,
   useLeads,
 } from "@/features/leads"
+import { usePartners } from "@/features/partners"
 import { applyClientTable } from "@/hooks/use-client-table.hook"
 import { useUrlFilter } from "@/hooks/use-url-filter.hook"
 import { useUrlTableState } from "@/hooks/use-url-table-state.hook"
@@ -49,6 +51,11 @@ const columns: DataTableColumn<Lead>[] = [
     cell: (lead) => (
       <span className="block min-w-[108px] max-w-[150px] whitespace-normal text-text-secondary">
         {LEAD_KIND_LABELS[lead.kind]}
+        {lead.invited ? (
+          <span className="block truncate text-xs text-primary">
+            Convite: {lead.inviter?.name ?? "Creditamos"}
+          </span>
+        ) : null}
       </span>
     ),
   },
@@ -107,6 +114,18 @@ export function LeadsList() {
   const [kindFilter, setKindFilter] = useUrlFilter("formulario")
   const [statusFilter, setStatusFilter] = useUrlFilter("status")
   const [openId, setOpenId] = useUrlFilter("contato")
+  const [inviteFilter, setInviteFilter] = useUrlFilter("convite")
+  const { data: partners } = usePartners("all")
+  const inviteOptions = useMemo(
+    () => [
+      { value: "any", label: "Qualquer convite" },
+      { value: "creditamos", label: "Convite da Creditamos" },
+      ...(partners ?? [])
+        .filter((partner) => partner.inviteSignups > 0)
+        .map((partner) => ({ value: partner.id, label: partner.name })),
+    ],
+    [partners],
+  )
   const {
     data: leads,
     isLoading,
@@ -114,6 +133,7 @@ export function LeadsList() {
   } = useLeads({
     kind: (kindFilter || undefined) as LeadKind | undefined,
     status: (statusFilter || undefined) as LeadStatus | undefined,
+    inviter: inviteFilter || undefined,
   })
   const { state, setSearch, toggleSort, setPage } = useUrlTableState({
     sortKey: "createdAt",
@@ -133,7 +153,7 @@ export function LeadsList() {
     pageSize: 10,
   })
 
-  const hasFilters = Boolean(kindFilter || statusFilter)
+  const hasFilters = Boolean(kindFilter || statusFilter || inviteFilter)
   const open = items.find((lead) => lead.id === openId) ?? null
 
   return (
@@ -156,6 +176,12 @@ export function LeadsList() {
               value={kindFilter}
               options={KIND_OPTIONS}
               onValueChange={setKindFilter}
+            />
+            <FilterSelect
+              label="Convite"
+              value={inviteFilter}
+              options={inviteOptions}
+              onValueChange={setInviteFilter}
             />
             <FilterSelect
               label="Status"

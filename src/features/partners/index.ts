@@ -3,6 +3,8 @@ import type { ProposalStatusEnum } from "@/features/proposals"
 import { type ActiveFilter, activeQueryParam } from "@/lib/active-filter"
 import { api } from "@/lib/axios"
 
+export * from "./invites"
+
 /** F29: parceiro (quem indica), com a rede e as indicações. */
 export interface Partner {
   id: string
@@ -24,6 +26,10 @@ export interface Partner {
   indicationsTotal: number
   indicationsMonth: number
   lastIndicationAt: string | null
+  /** F30: cadastros recebidos pelo link de convite. */
+  inviteSignups: number
+  /** F30: desses cadastros, quantos viraram parceiros. */
+  inviteApproved: number
 }
 
 export interface PartnerIndication {
@@ -62,7 +68,6 @@ export function usePartnerIndications(id: string): UseQueryResult<PartnerIndicat
   })
 }
 
-/** Tipo do parceiro sem o "Parceiro" repetido: "Representante", "Consultor"… */
 /** Página do representante: a de parceiro, ou a de cliente quando ele não é parceiro. */
 export function representativeHref(representative: NonNullable<Partner["representative"]>): string {
   return representative.isPartner
@@ -70,6 +75,7 @@ export function representativeHref(representative: NonNullable<Partner["represen
     : `/clients/${representative.id}`
 }
 
+/** Tipo do parceiro sem o "Parceiro" repetido: "Representante", "Consultor"… */
 export function partnerTypeLabel(partner: Pick<Partner, "type">): string {
   if (!partner.type) return "Sem tipo"
   return partner.type.name.replace(/^Parceiro\s+/i, "")

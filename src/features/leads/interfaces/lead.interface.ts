@@ -16,6 +16,18 @@ export interface LeadDocument {
   size: number
 }
 
+export interface LeadClientRef {
+  id: string
+  code: string
+  name: string
+}
+
+/** Cliente que já tem o mesmo CPF/CNPJ ou telefone do contato. */
+export interface LeadDuplicate extends LeadClientRef {
+  isPartner: boolean
+  match: "document" | "phone"
+}
+
 /** Contato ou cadastro enviado por um formulário da landing. */
 export interface Lead {
   id: string
@@ -31,6 +43,17 @@ export interface Lead {
   documents: LeadDocument[]
   sourcePage: string | null
   notes: string | null
+  /** F30/F31: veio por um link de convite. */
+  invited: boolean
+  /** Parceiro que convidou; `null` no convite da Creditamos e no site. */
+  inviter: LeadClientRef | null
+  /** Parceiro criado na aprovação. */
+  client: LeadClientRef | null
   createdAt: string
   updatedAt: string
+}
+
+/** Contato aberto no painel, com os avisos de duplicado. */
+export interface LeadDetail extends Lead {
+  duplicates: LeadDuplicate[]
 }

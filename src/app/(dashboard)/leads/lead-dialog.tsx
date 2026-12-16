@@ -1,6 +1,7 @@
 "use client"
 
 import { ExternalLinkIcon, FileTextIcon, MessageCircleIcon } from "lucide-react"
+import Link from "next/link"
 import { useEffect, useState } from "react"
 import { Button } from "@/components/button"
 import { Dialog } from "@/components/Dialog"
@@ -20,6 +21,7 @@ import {
 } from "@/features/leads"
 import { formatDateTime, maskDocument, maskPhone } from "@/lib/format"
 import { Can } from "@/lib/scopes"
+import { LeadApproval } from "./lead-approval"
 
 interface LeadDialogProps {
   lead: Lead | null
@@ -61,6 +63,20 @@ export function LeadDialog({ lead, onClose }: LeadDialogProps) {
       ),
     },
     { label: "Recebido em", value: formatDateTime(lead.createdAt) },
+    ...(lead.invited
+      ? [
+          {
+            label: "Convite",
+            value: lead.inviter ? (
+              <Link href={`/partners/${lead.inviter.id}`} className="text-primary hover:underline">
+                {lead.inviter.name}
+              </Link>
+            ) : (
+              "Convite da Creditamos"
+            ),
+          },
+        ]
+      : []),
     ...(lead.personType ? [{ label: "Perfil", value: PERSON_TYPE_LABELS[lead.personType] }] : []),
     ...(lead.documentNumber
       ? [{ label: "CPF/CNPJ", value: maskDocument(lead.documentNumber) }]
@@ -147,6 +163,10 @@ export function LeadDialog({ lead, onClose }: LeadDialogProps) {
                 ))}
               </ul>
             </section>
+          ) : null}
+
+          {lead.kind === "PARTNER" || lead.invited || lead.client ? (
+            <LeadApproval lead={lead} />
           ) : null}
 
           <form

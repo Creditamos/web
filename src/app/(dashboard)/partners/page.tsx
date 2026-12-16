@@ -1,16 +1,18 @@
 "use client"
 
-import { ChevronDownIcon, ChevronRightIcon, SearchIcon, UsersIcon } from "lucide-react"
+import { ChevronDownIcon, ChevronRightIcon, LinkIcon, SearchIcon, UsersIcon } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useMemo, useState } from "react"
 import { Button } from "@/components/button"
+import { Dialog } from "@/components/Dialog"
 import { columnSortValues, DataTable, type DataTableColumn } from "@/components/data-table"
 import { EmptyState } from "@/components/empty-state"
 import { ErrorNote } from "@/components/error-note"
 import { FilterSelect } from "@/components/filter-select"
 import { PageHeader } from "@/components/page-header"
 import { Pagination } from "@/components/pagination"
+import { PartnerInvite } from "@/components/partner-invite-card"
 import { SearchInput } from "@/components/search-input"
 import { SegmentedControl } from "@/components/segmented-control"
 import { TablePanel } from "@/components/table-panel"
@@ -98,8 +100,23 @@ const columns: DataTableColumn<Partner>[] = [
   {
     key: "network",
     header: "Rede",
-    sortValue: (p) => p.networkCount,
-    cell: (p) => <span className="tabular-nums">{p.networkCount}</span>,
+    // F30: quem mais traz parceiros, contando os aprovados pelo convite.
+    sortValue: (p) => p.networkCount * 100000 + p.inviteApproved * 100 + p.inviteSignups,
+    cell: (p) => (
+      <div className="flex flex-col text-xs whitespace-nowrap text-text-secondary">
+        <span className="text-sm font-medium text-text-primary tabular-nums">{p.networkCount}</span>
+        {p.inviteSignups ? (
+          <span title="Cadastros e aprovados pelo link de convite">
+            {p.inviteSignups} {p.inviteSignups === 1 ? "convite" : "convites"}
+          </span>
+        ) : null}
+        {p.inviteSignups ? (
+          <span title="Cadastros pelo convite que viraram parceiros">
+            {p.inviteApproved} {p.inviteApproved === 1 ? "aprovado" : "aprovados"}
+          </span>
+        ) : null}
+      </div>
+    ),
   },
   {
     key: "indications",
@@ -123,6 +140,7 @@ export default function PartnersPage() {
   const { data: partners, isLoading, error } = usePartners(situacao)
   const { state, setSearch, toggleSort, setPage } = useUrlTableState({ sortKey: "name" })
   const [view, setView] = useUrlFilter("visao", "lista")
+  const [creditamosInvite, setCreditamosInvite] = useState(false)
   const [type, setType] = useUrlFilter("tipo")
   const [representative, setRepresentative] = useUrlFilter("representante")
   const [product, setProduct] = useUrlFilter("produto")
@@ -185,11 +203,17 @@ export default function PartnersPage() {
         title="Parceiros"
         description="Quem indica clientes: representantes, consultores, lojistas e os demais tipos, com a rede de cada um."
         actions={
-          <Can scope="clients:create">
-            <Link href="/clients/new?parceiro=1">
-              <Button>+ Novo parceiro</Button>
-            </Link>
-          </Can>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button variant="outline" onClick={() => setCreditamosInvite(true)}>
+              <LinkIcon />
+              Convite da Creditamos
+            </Button>
+            <Can scope="clients:create">
+              <Link href="/clients/new?parceiro=1">
+                <Button>+ Novo parceiro</Button>
+              </Link>
+            </Can>
+          </div>
         }
       />
 
@@ -279,6 +303,21 @@ export default function PartnersPage() {
           )}
         </TablePanel>
       )}
+
+      <Dialog open={creditamosInvite} onOpenChange={setCreditamosInvite}>
+        <Dialog.Content showCloseButton className="max-w-xl">
+          <Dialog.Header>
+            <Dialog.Title>Convite da Creditamos</Dialog.Title>
+            <Dialog.Description>
+              Link para a Creditamos convidar novos parceiros. Quem se cadastra chega em Contatos
+              sem representante, e a equipe escolhe um na aprovação, se quiser.
+            </Dialog.Description>
+          </Dialog.Header>
+          <Dialog.Body>
+            {creditamosInvite ? <PartnerInvite partnerId={null} inviterName={null} /> : null}
+          </Dialog.Body>
+        </Dialog.Content>
+      </Dialog>
     </div>
   )
 }

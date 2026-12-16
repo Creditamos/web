@@ -12,6 +12,7 @@ import { DetailList } from "@/components/detail-list"
 import { ErrorNote } from "@/components/error-note"
 import { Loading } from "@/components/loading"
 import { PageHeader } from "@/components/page-header"
+import { PartnerInvite } from "@/components/partner-invite-card"
 import { StatusBadge } from "@/components/status-badge"
 import { TableSkeleton } from "@/components/table-skeleton"
 import { Tag } from "@/components/tag"
@@ -185,11 +186,36 @@ export default function PartnerDetailPage({ params }: { params: Promise<{ partne
                 },
                 { label: "Parceiros diretos", value: String(direct.length) },
                 { label: "Rede inteira", value: String(networkSize(partner.id, children)) },
+                {
+                  label: "Cadastros pelo convite",
+                  value: `${partner.inviteSignups} (${partner.inviteApproved} ${
+                    partner.inviteApproved === 1 ? "aprovado" : "aprovados"
+                  })`,
+                },
               ]}
             />
           </Card.Content>
         </Card>
       </div>
+
+      <Card>
+        <Card.Header>
+          <div>
+            <Card.Title>Link de convite</Card.Title>
+            <Card.Description>
+              Link próprio de {partner.name} para convidar a rede dele. Quem se cadastra por ele
+              chega em Contatos já ligado a {partner.name}; depois da aprovação, entra na rede.
+            </Card.Description>
+          </div>
+        </Card.Header>
+        <Card.Content>
+          <PartnerInvite
+            partnerId={partner.id}
+            inviterName={partner.name}
+            sendToPhone={partner.phone}
+          />
+        </Card.Content>
+      </Card>
 
       <Card>
         <Card.Header>
