@@ -372,26 +372,29 @@ export default function ClientDetailPage({ params }: { params: Promise<{ clientI
             </Card.Content>
           </Card>
 
-          <Card className="lg:col-span-2">
-            <Card.Header>
-              <div>
-                <Card.Title>Editar cadastro</Card.Title>
-                <Card.Description>Alterar dados cadastrais do cliente.</Card.Description>
-              </div>
-            </Card.Header>
-            <Card.Content>
-              <ClientForm
-                initialValues={toFormValues(client)}
-                readOnlyFields={["person_type"]}
-                submitLabel="Salvar alterações"
-                submitting={updateClient.isPending}
-                error={updateClient.isError ? updateClient.error.message : null}
-                onSubmit={async (values) => {
-                  await updateClient.mutateAsync({ id: client.id, input: values })
-                }}
-              />
-            </Card.Content>
-          </Card>
+          {/* F36: perfil só de leitura vê os dados ao lado, sem o formulário. */}
+          <Can scope="clients:update">
+            <Card className="lg:col-span-2">
+              <Card.Header>
+                <div>
+                  <Card.Title>Editar cadastro</Card.Title>
+                  <Card.Description>Alterar dados cadastrais do cliente.</Card.Description>
+                </div>
+              </Card.Header>
+              <Card.Content>
+                <ClientForm
+                  initialValues={toFormValues(client)}
+                  readOnlyFields={["person_type"]}
+                  submitLabel="Salvar alterações"
+                  submitting={updateClient.isPending}
+                  error={updateClient.isError ? updateClient.error.message : null}
+                  onSubmit={async (values) => {
+                    await updateClient.mutateAsync({ id: client.id, input: values })
+                  }}
+                />
+              </Card.Content>
+            </Card>
+          </Can>
         </div>
       )}
 
@@ -574,32 +577,35 @@ function DocumentSlot({
         )}
       </div>
 
-      <input
-        type="file"
-        accept="image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf"
-        onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-        className="block w-full text-sm text-muted-foreground file:mr-2 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-foreground"
-      />
+      {/* F36: enviar documento é alteração do cadastro. */}
+      <Can scope="clients:update">
+        <input
+          type="file"
+          accept="image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf"
+          onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+          className="block w-full text-sm text-muted-foreground file:mr-2 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-foreground"
+        />
 
-      <Button
-        variant="outline"
-        size="sm"
-        disabled={!file || upload.isPending}
-        onClick={() =>
-          void upload.mutate(
-            { clientId, [uploadKey]: file as File, onUploadProgress: setProgress },
-            {
-              onSuccess: () => {
-                setProgress(0)
-                setFile(null)
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={!file || upload.isPending}
+          onClick={() =>
+            void upload.mutate(
+              { clientId, [uploadKey]: file as File, onUploadProgress: setProgress },
+              {
+                onSuccess: () => {
+                  setProgress(0)
+                  setFile(null)
+                },
+                onError: () => setProgress(0),
               },
-              onError: () => setProgress(0),
-            },
-          )
-        }
-      >
-        {upload.isPending ? `Enviando... ${progress}%` : `Enviar ${label}`}
-      </Button>
+            )
+          }
+        >
+          {upload.isPending ? `Enviando... ${progress}%` : `Enviar ${label}`}
+        </Button>
+      </Can>
     </div>
   )
 }

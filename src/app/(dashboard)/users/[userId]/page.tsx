@@ -110,18 +110,29 @@ export default function UserDetailPage({ params }: { params: Promise<{ userId: s
               {saved ? <span className="text-sm text-success">Alterações salvas.</span> : null}
             </Card.Header>
             <Card.Content>
-              <UserForm
-                initialValues={{
-                  name: user.name,
-                  email: user.email,
-                  role_ids: user.roleIds,
-                }}
-                submitLabel="Salvar alterações"
-                submitting={updateUser.isPending}
-                error={formError}
-                rolesLocked={isSelf}
-                onSubmit={handleSubmit}
-              />
+              {/* F36: perfil só de leitura vê os dados, sem o formulário. */}
+              <Can
+                scope="users:update"
+                fallback={
+                  <p className="text-sm text-muted-foreground">
+                    Seu perfil permite consultar este usuário, mas não alterar. Os dados estão em
+                    Informações.
+                  </p>
+                }
+              >
+                <UserForm
+                  initialValues={{
+                    name: user.name,
+                    email: user.email,
+                    role_ids: user.roleIds,
+                  }}
+                  submitLabel="Salvar alterações"
+                  submitting={updateUser.isPending}
+                  error={formError}
+                  rolesLocked={isSelf}
+                  onSubmit={handleSubmit}
+                />
+              </Can>
             </Card.Content>
           </Card>
         </div>

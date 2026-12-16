@@ -6,6 +6,14 @@ import type { Scope } from "@/lib/scopes"
  * bloqueia o que a API responderia com 403.
  */
 const ROUTE_SCOPES: { prefix: string; scopes: Scope[] }[] = [
+  // F36 (PROD-04): telas de criação pedem a permissão de criar, antes da
+  // regra da área (que só pede leitura).
+  { prefix: "/proposals/new", scopes: ["proposals:create"] },
+  { prefix: "/clients/new", scopes: ["clients:create"] },
+  { prefix: "/products/new", scopes: ["products:create"] },
+  { prefix: "/suppliers/new", scopes: ["suppliers:create"] },
+  { prefix: "/operators/new", scopes: ["operators:create"] },
+  { prefix: "/roles/new", scopes: ["roles:create"] },
   { prefix: "/proposals", scopes: ["proposals:read"] },
   { prefix: "/clients", scopes: ["clients:read"] },
   { prefix: "/partners", scopes: ["clients:read"] },
