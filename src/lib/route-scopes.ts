@@ -8,6 +8,7 @@ import type { Scope } from "@/lib/scopes"
 const ROUTE_SCOPES: { prefix: string; scopes: Scope[] }[] = [
   { prefix: "/proposals", scopes: ["proposals:read"] },
   { prefix: "/clients", scopes: ["clients:read"] },
+  { prefix: "/partners", scopes: ["clients:read"] },
   { prefix: "/leads", scopes: ["leads:read"] },
   { prefix: "/products", scopes: ["products:read"] },
   { prefix: "/suppliers", scopes: ["suppliers:read"] },

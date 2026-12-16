@@ -81,7 +81,7 @@ export default function SuppliersPage() {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        title="Produtos & Parceiros"
+        title="Produtos & Bancos"
         description="Instituições parceiras que originam produtos de crédito."
         actions={
           <Can scope="suppliers:create">

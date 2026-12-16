@@ -100,7 +100,7 @@ export default function ProductsPage() {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        title="Produtos & Parceiros"
+        title="Produtos & Bancos"
         description="Portfólio de produtos de crédito disponíveis nas propostas."
         actions={
           <Can scope="products:create">

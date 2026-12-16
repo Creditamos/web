@@ -1,0 +1,113 @@
+import { type UseQueryResult, useQuery } from "@tanstack/react-query"
+import type { ProposalStatusEnum } from "@/features/proposals"
+import { type ActiveFilter, activeQueryParam } from "@/lib/active-filter"
+import { api } from "@/lib/axios"
+
+/** F29: parceiro (quem indica), com a rede e as indicações. */
+export interface Partner {
+  id: string
+  code: string
+  name: string
+  personType: "INDIVIDUAL" | "CORPORATE"
+  documentNumber: string
+  /** WhatsApp do cadastro: o bot reconhece o parceiro por ele. */
+  phone: string | null
+  email: string | null
+  isActive: boolean
+  createdAt: string
+  type: { code: string; name: string } | null
+  /** `isPartner` falso: o representante não é parceiro (abre em Clientes). */
+  representative: { id: string; name: string; isPartner: boolean } | null
+  productLines: { code: string; name: string }[]
+  /** Parceiros ativos que têm este como representante. */
+  networkCount: number
+  indicationsTotal: number
+  indicationsMonth: number
+  lastIndicationAt: string | null
+}
+
+export interface PartnerIndication {
+  id: string
+  code: number | null
+  clientName: string
+  lineName: string | null
+  status: ProposalStatusEnum
+  requestedAmount: string
+  health: boolean
+  createdAt: string
+}
+
+export function usePartners(filter: ActiveFilter = "active"): UseQueryResult<Partner[], Error> {
+  return useQuery({
+    queryKey: ["partners", filter],
+    queryFn: () =>
+      api
+        .get<Partner[]>("/partners", { params: { active: activeQueryParam(filter) } })
+        .then((res) => res.data),
+  })
+}
+
+export function usePartner(id: string): UseQueryResult<Partner, Error> {
+  return useQuery({
+    queryKey: ["partners", "detail", id],
+    queryFn: () => api.get<Partner>(`/partners/${id}`).then((res) => res.data),
+  })
+}
+
+export function usePartnerIndications(id: string): UseQueryResult<PartnerIndication[], Error> {
+  return useQuery({
+    queryKey: ["partners", "indications", id],
+    queryFn: () =>
+      api.get<PartnerIndication[]>(`/partners/${id}/indications`).then((res) => res.data),
+  })
+}
+
+/** Tipo do parceiro sem o "Parceiro" repetido: "Representante", "Consultor"… */
+/** Página do representante: a de parceiro, ou a de cliente quando ele não é parceiro. */
+export function representativeHref(representative: NonNullable<Partner["representative"]>): string {
+  return representative.isPartner
+    ? `/partners/${representative.id}`
+    : `/clients/${representative.id}`
+}
+
+export function partnerTypeLabel(partner: Pick<Partner, "type">): string {
+  if (!partner.type) return "Sem tipo"
+  return partner.type.name.replace(/^Parceiro\s+/i, "")
+}
+
+/** Parceiros de cada representante, para a visão em árvore. */
+export function partnerChildren(partners: Partner[]): Map<string, Partner[]> {
+  const children = new Map<string, Partner[]>()
+  for (const partner of partners) {
+    const parent = partner.representative?.id
+    if (!parent) continue
+    const list = children.get(parent) ?? []
+    list.push(partner)
+    children.set(parent, list)
+  }
+  for (const list of children.values()) list.sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
+  return children
+}
+
+/** Raízes da árvore: quem não tem representante na lista (ou o dele está inativo). */
+export function partnerRoots(partners: Partner[]): Partner[] {
+  const ids = new Set(partners.map((p) => p.id))
+  return partners
+    .filter((p) => !p.representative || !ids.has(p.representative.id))
+    .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
+}
+
+/** Total de parceiros abaixo de um parceiro, em todos os níveis. */
+export function networkSize(
+  id: string,
+  children: Map<string, Partner[]>,
+  seen = new Set<string>(),
+): number {
+  seen.add(id)
+  let total = 0
+  for (const child of children.get(id) ?? []) {
+    if (seen.has(child.id)) continue
+    total += 1 + networkSize(child.id, children, seen)
+  }
+  return total
+}

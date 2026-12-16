@@ -169,7 +169,7 @@ export default function OperatorsPage() {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        title="Produtos & Parceiros"
+        title="Produtos & Bancos"
         description="Operadores dos bancos parceiros que atendem as propostas de crédito."
         actions={
           <Can scope="operators:create">

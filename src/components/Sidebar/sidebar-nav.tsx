@@ -30,12 +30,14 @@ const groups: NavLink[][] = [
     { hrefs: ["/"], label: "Painel", prefixes: ["/"] },
     { hrefs: ["/proposals"], label: "Propostas", prefixes: ["/proposals"] },
     { hrefs: ["/clients"], label: "Clientes", prefixes: ["/clients"] },
+    // F29: quem indica, separado dos clientes e dos bancos.
+    { hrefs: ["/partners"], label: "Parceiros", prefixes: ["/partners"] },
     { hrefs: ["/leads"], label: "Contatos", prefixes: ["/leads"], badge: "leads" },
   ],
   [
     {
       hrefs: ["/products", "/suppliers", "/operators"],
-      label: "Produtos & Parceiros",
+      label: "Produtos & Bancos",
       prefixes: ["/products", "/suppliers", "/operators"],
     },
     { hrefs: ["/classifications"], label: "Classificações", prefixes: ["/classifications"] },
