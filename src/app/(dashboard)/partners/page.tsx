@@ -335,6 +335,7 @@ function NetworkView({
   error: Error | null
 }) {
   const [open, setOpen] = useState<Set<string>>(new Set())
+  const [query, setQuery] = useState("")
   const children = useMemo(() => partnerChildren(partners), [partners])
   const roots = useMemo(() => {
     const base = partnerRoots(partners)
@@ -351,6 +352,38 @@ function NetworkView({
   const withNetwork = roots.filter((p) => children.has(p.id))
   const alone = roots.length - withNetwork.length
 
+  // F45: busca na rede. Fica quem casa com o texto e o caminho até ele, aberto.
+  const searching = normalizeSearch(query).length > 0
+  const hits = useMemo(() => {
+    const needle = normalizeSearch(query)
+    const digits = query.replace(/\D/g, "")
+    if (!needle) return new Set<string>()
+    return new Set(
+      partners
+        .filter((p) => {
+          const text = normalizeSearch([p.name, p.code, p.documentNumber, p.phone ?? ""].join(" "))
+          const numbers = `${p.documentNumber}${p.phone ?? ""}`.replace(/\D/g, "")
+          return text.includes(needle) || (digits.length >= 3 && numbers.includes(digits))
+        })
+        .map((p) => p.id),
+    )
+  }, [partners, query])
+  const onPath = useMemo(() => {
+    const result = new Set<string>()
+    if (!searching) return result
+    const walk = (id: string, path: Set<string>): boolean => {
+      if (path.has(id)) return false
+      const next = new Set(path).add(id)
+      let found = hits.has(id)
+      for (const child of children.get(id) ?? []) if (walk(child.id, next)) found = true
+      if (found) result.add(id)
+      return found
+    }
+    for (const root of roots) walk(root.id, new Set())
+    return result
+  }, [searching, hits, children, roots])
+  const visibleRoots = searching ? roots.filter((p) => onPath.has(p.id)) : withNetwork
+
   if (loading) return <TableSkeleton />
   if (error) return <ErrorNote>Não foi possível carregar a rede. {error.message}</ErrorNote>
 
@@ -363,8 +396,9 @@ function NetworkView({
     })
 
   const renderNode = (partner: Partner, depth: number, path: Set<string>) => {
-    const kids = path.has(partner.id) ? [] : (children.get(partner.id) ?? [])
-    const expanded = open.has(partner.id)
+    const allKids = path.has(partner.id) ? [] : (children.get(partner.id) ?? [])
+    const kids = searching ? allKids.filter((kid) => onPath.has(kid.id)) : allKids
+    const expanded = searching ? kids.length > 0 : open.has(partner.id)
     const total = networkSize(partner.id, children)
     const nextPath = new Set(path).add(partner.id)
     return (
@@ -392,16 +426,18 @@ function NetworkView({
           )}
           <Link
             href={`/partners/${partner.id}`}
-            className="font-medium text-text-primary hover:underline"
+            className={`font-medium text-text-primary hover:underline ${
+              searching && hits.has(partner.id) ? "rounded bg-[#e9f3dc] px-1" : ""
+            }`}
           >
             {partner.name}
           </Link>
           <Tag>{partnerTypeLabel(partner)}</Tag>
           <span className="flex basis-full flex-wrap gap-x-4 pl-7 text-xs text-text-secondary sm:ml-auto sm:basis-auto sm:pl-0">
-            {kids.length ? (
+            {allKids.length ? (
               <span>
-                {kids.length} direto{kids.length === 1 ? "" : "s"}
-                {total > kids.length ? `, ${total} na rede` : ""}
+                {allKids.length} direto{allKids.length === 1 ? "" : "s"}
+                {total > allKids.length ? `, ${total} na rede` : ""}
               </span>
             ) : null}
             <span>{partner.indicationsMonth} indicações no mês</span>
@@ -418,9 +454,19 @@ function NetworkView({
     <TablePanel
       toolbar={
         <div className="flex w-full flex-wrap items-center justify-between gap-2">
+          <SearchInput
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Buscar na rede por nome, documento ou telefone"
+            containerClassName="max-w-[360px]"
+            aria-label="Buscar na rede"
+          />
           <p className="text-sm text-text-secondary">
-            {withNetwork.length} parceiro{withNetwork.length === 1 ? "" : "s"} com rede
-            {alone ? ` · ${alone} sem representante e sem rede (veja na Lista)` : ""}
+            {searching
+              ? `${hits.size} parceiro${hits.size === 1 ? "" : "s"} encontrado${hits.size === 1 ? "" : "s"}`
+              : `${withNetwork.length} parceiro${withNetwork.length === 1 ? "" : "s"} com rede${
+                  alone ? ` · ${alone} sem representante e sem rede (veja na Lista)` : ""
+                }`}
           </p>
           <div className="flex gap-2">
             <Button
@@ -438,15 +484,30 @@ function NetworkView({
         </div>
       }
     >
-      {withNetwork.length === 0 ? (
+      {searching && visibleRoots.length === 0 ? (
+        <EmptyState
+          icon={<SearchIcon className="size-5" />}
+          title="Nenhum resultado encontrado"
+          description="Nenhum parceiro da rede corresponde à busca."
+        />
+      ) : visibleRoots.length === 0 ? (
         <EmptyState
           icon={<UsersIcon className="size-5" />}
           title="Nenhuma rede ainda"
           description="Quando um parceiro tiver outros parceiros ligados a ele como representante, a rede aparece aqui."
         />
       ) : (
-        <ul className="p-2">{withNetwork.map((root) => renderNode(root, 0, new Set()))}</ul>
+        <ul className="p-2">{visibleRoots.map((root) => renderNode(root, 0, new Set()))}</ul>
       )}
     </TablePanel>
   )
+}
+
+/** Busca sem acento e sem diferença de maiúsculas. */
+function normalizeSearch(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim()
 }
