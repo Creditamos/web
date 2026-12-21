@@ -68,6 +68,23 @@ export function usePartnerIndications(id: string): UseQueryResult<PartnerIndicat
   })
 }
 
+/** F54: conversa do parceiro com o bot e sinais para o gestor conferir. */
+export interface PartnerBotActivity {
+  messages: { id: string; at: string; direction: "IN" | "OUT"; text: string }[]
+  /** CPF/CNPJ que ele tentou indicar e já tinha cadastro. */
+  blocked: { document: string; attempts: number; lastAt: string }[]
+  /** Telefone usado em mais de um cliente, ou igual ao do próprio parceiro. */
+  phones: { phone: string; clients: string[]; ownPhone: boolean }[]
+}
+
+export function usePartnerBotActivity(id: string): UseQueryResult<PartnerBotActivity, Error> {
+  return useQuery({
+    queryKey: ["partners", "bot-activity", id],
+    queryFn: () =>
+      api.get<PartnerBotActivity>(`/partners/${id}/bot-activity`).then((res) => res.data),
+  })
+}
+
 /** Página do representante: a de parceiro, ou a de cliente quando ele não é parceiro. */
 export function representativeHref(representative: NonNullable<Partner["representative"]>): string {
   return representative.isPartner

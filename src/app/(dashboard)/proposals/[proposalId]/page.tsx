@@ -57,43 +57,81 @@ import {
   formatDateOnly,
   formatDateTime,
   formatPhoneIntl,
+  formatRequestedAmount,
   maskDocument,
 } from "@/lib/format"
 import { Can } from "@/lib/scopes"
 
-/** F14: respostas da trilha do Refinanciamento. */
-function RefinancingVehicle({ proposal }: { proposal: CreditProposal }) {
+/** O que o parceiro informou do veículo (F14, F52, F53). Só aparece o que foi respondido. */
+function VehicleSection({ proposal }: { proposal: CreditProposal }) {
+  const documents = proposal.vehicleDocuments ?? []
   const corporate = proposal.client.personType === "CORPORATE"
-  const owner =
-    proposal.vehicleOwner === "CLIENT"
-      ? corporate
-        ? "Da empresa"
-        : "Do cliente"
-      : proposal.vehicleOwner === "RELATIVE"
-        ? "De parente de 1º grau"
-        : "—"
-  const share = vehicleShare(proposal.requestedAmount, proposal.vehicleValue ?? 0)
-  return (
-    <div className="mt-4">
-      <p className="mb-1 text-sm font-semibold text-text-primary">Veículo do Refinanciamento</p>
-      <DetailList
-        items={[
-          { label: "Marca e modelo", value: proposal.vehicleModel ?? "—" },
+  const items = [
+    ...(proposal.vehicleModel ? [{ label: "Marca e modelo", value: proposal.vehicleModel }] : []),
+    ...(proposal.vehicleYear
+      ? [
           {
             label: "Ano de fabricação",
-            value: proposal.vehicleYear
-              ? `${proposal.vehicleYear} (${vehicleAgeLabel(proposal.vehicleYear)})`
-              : "—",
+            value: `${proposal.vehicleYear} (${vehicleAgeLabel(proposal.vehicleYear)})`,
           },
-          { label: "No nome de", value: owner },
-          { label: "Quitado, sem restrições", value: proposal.vehiclePaidOff ? "Sim" : "—" },
+        ]
+      : []),
+    ...(proposal.licensePlate ? [{ label: "Placa", value: proposal.licensePlate }] : []),
+    // Propostas antigas do Refinanciamento: dono e valor do veículo não são mais perguntados.
+    ...(proposal.vehicleOwner
+      ? [
+          {
+            label: "No nome de",
+            value:
+              proposal.vehicleOwner === "RELATIVE"
+                ? "De parente de 1º grau"
+                : corporate
+                  ? "Da empresa"
+                  : "Do cliente",
+          },
+        ]
+      : []),
+    ...(proposal.vehiclePaidOff ? [{ label: "Quitado, sem restrições", value: "Sim" }] : []),
+    ...(proposal.vehicleValue
+      ? [
           { label: "Valor estimado do veículo", value: formatCurrency(proposal.vehicleValue) },
           {
             label: "Pedido sobre o valor do veículo",
-            value: `${formatCurrency(proposal.requestedAmount)} de ${formatCurrency(proposal.vehicleValue)}, ${share}%`,
+            value: `${formatCurrency(proposal.requestedAmount)} de ${formatCurrency(proposal.vehicleValue)}, ${vehicleShare(proposal.requestedAmount, proposal.vehicleValue)}%`,
           },
-        ]}
-      />
+        ]
+      : []),
+  ]
+  if (items.length === 0 && documents.length === 0) return null
+  return (
+    <div className="mt-4">
+      <p className="mb-1 text-sm font-semibold text-text-primary">Veículo</p>
+      {items.length ? <DetailList items={items} /> : null}
+      {documents.length ? (
+        <div className="mt-4 space-y-2 border-t border-border pt-4">
+          <p className="text-sm font-medium text-foreground">Documento do veículo</p>
+          <ul className="space-y-1">
+            {documents.map((document, index) => (
+              <li
+                key={`${document.at}-${document.name}`}
+                className="flex flex-wrap items-center justify-between gap-2"
+              >
+                <a
+                  href={`/api/proposals/${proposal.id}/vehicle-documents/${index}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="min-w-0 text-sm font-medium [overflow-wrap:anywhere] text-primary hover:text-primary/80"
+                >
+                  {document.name}
+                </a>
+                <span className="text-xs text-muted-foreground">
+                  Recebido em {formatDateTime(document.at)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
     </div>
   )
 }
@@ -364,7 +402,10 @@ export default function ProposalDetailPage({
             ) : (
               <DetailList
                 items={[
-                  { label: "Valor solicitado", value: formatCurrency(proposal.requestedAmount) },
+                  {
+                    label: "Valor solicitado",
+                    value: formatRequestedAmount(proposal.requestedAmount),
+                  },
                   // F27: sem pré-análise, o limite só existe nas propostas antigas.
                   ...(proposal.preApprovedLimit
                     ? [
@@ -385,7 +426,7 @@ export default function ProposalDetailPage({
                 ]}
               />
             )}
-            {proposal.vehicleValue ? <RefinancingVehicle proposal={proposal} /> : null}
+            {health ? null : <VehicleSection proposal={proposal} />}
           </Card.Content>
         </Card>
 

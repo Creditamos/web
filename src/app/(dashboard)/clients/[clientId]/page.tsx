@@ -38,11 +38,11 @@ import {
 } from "@/features/proposals"
 import { useUrlFilter } from "@/hooks/use-url-filter.hook"
 import {
-  formatCurrency,
   formatDate,
   formatDateOnly,
   formatDateTime,
   formatPhoneIntl,
+  formatRequestedAmount,
   maskDocument,
 } from "@/lib/format"
 import { Can } from "@/lib/scopes"
@@ -123,7 +123,7 @@ const proposalColumns: DataTableColumn<CreditProposal>[] = [
     sortValue: (p) => Number(p.requestedAmount),
     cell: (p) => (
       <span className="font-medium tabular-nums text-foreground">
-        {isHealthProposal(p) ? "Seguro Saúde" : formatCurrency(p.requestedAmount)}
+        {isHealthProposal(p) ? "Seguro Saúde" : formatRequestedAmount(p.requestedAmount)}
       </span>
     ),
   },

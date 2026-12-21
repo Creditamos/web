@@ -107,6 +107,14 @@ export interface OperatorTermState {
   overdue: boolean
 }
 
+/** F52: foto ou PDF do documento do veículo, enviado pelo parceiro no WhatsApp. */
+export interface VehicleDocument {
+  name: string
+  mimeType: string
+  size: number
+  at: string
+}
+
 export interface CreditProposal {
   id: string
   /** F21: null quando a proposta não tem operador ou foi assumida antes do termo. */
@@ -130,6 +138,8 @@ export interface CreditProposal {
   downPayment?: string | null
   assetType?: string | null
   licensePlate?: string | null
+  /** F52: documento do veículo no Refinanciamento. */
+  vehicleDocuments?: VehicleDocument[] | null
   /** F14: Refinanciamento (só veículo quitado). */
   vehiclePaidOff?: boolean | null
   vehicleOwner?: "CLIENT" | "RELATIVE" | null

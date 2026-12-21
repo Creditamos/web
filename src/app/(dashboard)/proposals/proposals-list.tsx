@@ -34,7 +34,7 @@ import {
 import { applyClientTable } from "@/hooks/use-client-table.hook"
 import { useUrlFilter } from "@/hooks/use-url-filter.hook"
 import { useUrlTableState } from "@/hooks/use-url-table-state.hook"
-import { formatCurrency, formatDateTime } from "@/lib/format"
+import { formatDateTime, formatRequestedAmount } from "@/lib/format"
 import { Can } from "@/lib/scopes"
 
 // Figma T06 lista 5 status; o filtro traz os 9, na ordem do fluxo (P14). Com só os 5, uma
@@ -93,7 +93,7 @@ const columns: DataTableColumn<CreditProposal>[] = [
     sortValue: (p) => Number(p.requestedAmount),
     cell: (p) => (
       <span className="font-semibold whitespace-nowrap text-text-primary tabular-nums">
-        {isHealthProposal(p) ? "Seguro Saúde" : formatCurrency(p.requestedAmount)}
+        {isHealthProposal(p) ? "Seguro Saúde" : formatRequestedAmount(p.requestedAmount)}
       </span>
     ),
   },

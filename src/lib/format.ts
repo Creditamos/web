@@ -17,6 +17,11 @@ export function formatCurrency(value: string | number | null | undefined): strin
   return currencyFormatter.format(number)
 }
 
+/** F52: no Refinanciamento o parceiro não informa valor; o operador define com o cliente. */
+export function formatRequestedAmount(value: string | number | null | undefined): string {
+  return Number(value) > 0 ? formatCurrency(value) : "A definir"
+}
+
 export function formatDate(value: string | Date | null | undefined): string {
   if (!value) return "—"
   const date = typeof value === "string" ? new Date(value) : value

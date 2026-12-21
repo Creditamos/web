@@ -12,6 +12,7 @@ import { EmptyState } from "@/components/empty-state"
 import { ErrorNote } from "@/components/error-note"
 import { Loading } from "@/components/loading"
 import { PageHeader } from "@/components/page-header"
+import { PartnerBotActivityCard } from "@/components/partner-bot-activity"
 import { PartnerInvite } from "@/components/partner-invite-card"
 import { StatCard } from "@/components/stat-card"
 import { StatusBadge } from "@/components/status-badge"
@@ -29,7 +30,7 @@ import {
   usePartners,
 } from "@/features/partners"
 import { PROPOSAL_STATUS_TONES, proposalStatusLabel } from "@/features/proposals"
-import { formatCurrency, formatDate, formatPhoneIntl, maskDocument } from "@/lib/format"
+import { formatDate, formatPhoneIntl, formatRequestedAmount, maskDocument } from "@/lib/format"
 import { Can } from "@/lib/scopes"
 
 const networkColumns: DataTableColumn<Partner>[] = [
@@ -67,7 +68,7 @@ const indicationColumns: DataTableColumn<PartnerIndication>[] = [
   {
     key: "amount",
     header: "Valor",
-    cell: (i) => (i.health ? "Cotação" : formatCurrency(i.requestedAmount)),
+    cell: (i) => (i.health ? "Cotação" : formatRequestedAmount(i.requestedAmount)),
   },
   {
     key: "status",
@@ -299,6 +300,10 @@ export default function PartnerDetailPage({ params }: { params: Promise<{ partne
           )}
         </Card.Content>
       </Card>
+
+      <Can scope="proposals:read">
+        <PartnerBotActivityCard partnerId={partner.id} />
+      </Can>
 
       <Card>
         <Card.Header>

@@ -26,7 +26,7 @@ import {
   useDashboardSummary,
   useRecentProposals,
 } from "@/features/proposals"
-import { formatCurrency, formatDateTime } from "@/lib/format"
+import { formatCurrency, formatDateTime, formatRequestedAmount } from "@/lib/format"
 import { useHasScope } from "@/lib/scopes"
 
 const RECENT_LIMIT = 6
@@ -82,7 +82,7 @@ const recentProposalColumns: DataTableColumn<CreditProposal>[] = [
     header: "Valor",
     cell: (p) => (
       <span className="font-semibold whitespace-nowrap text-text-primary tabular-nums">
-        {isHealthProposal(p) ? "Seguro Saúde" : formatCurrency(p.requestedAmount)}
+        {isHealthProposal(p) ? "Seguro Saúde" : formatRequestedAmount(p.requestedAmount)}
       </span>
     ),
   },
