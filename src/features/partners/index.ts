@@ -1,4 +1,10 @@
-import { type UseQueryResult, useQuery } from "@tanstack/react-query"
+import {
+  type UseMutationResult,
+  type UseQueryResult,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query"
 import type { ProposalStatusEnum } from "@/features/proposals"
 import { type ActiveFilter, activeQueryParam } from "@/lib/active-filter"
 import { api } from "@/lib/axios"
@@ -68,11 +74,29 @@ export function usePartnerIndications(id: string): UseQueryResult<PartnerIndicat
   })
 }
 
+/** F54/F55: CPF ou CNPJ já cadastrado que o parceiro tentou indicar. */
+export interface BlockedIndication {
+  document: string
+  attempts: number
+  lastAt: string
+  /** Null quando o cadastro foi desativado: não há o que liberar. */
+  client: { id: string; name: string; isPartner: boolean; agentName: string | null } | null
+  /** A última liberação deste cliente para o parceiro. */
+  release: {
+    id: string
+    at: string
+    by: string | null
+    transferred: boolean
+    usedAt: string | null
+    proposalId: string | null
+  } | null
+}
+
 /** F54: conversa do parceiro com o bot e sinais para o gestor conferir. */
 export interface PartnerBotActivity {
   messages: { id: string; at: string; direction: "IN" | "OUT"; text: string }[]
   /** CPF/CNPJ que ele tentou indicar e já tinha cadastro. */
-  blocked: { document: string; attempts: number; lastAt: string }[]
+  blocked: BlockedIndication[]
   /** Telefone usado em mais de um cliente, ou igual ao do próprio parceiro. */
   phones: { phone: string; clients: string[]; ownPhone: boolean }[]
 }
@@ -82,6 +106,38 @@ export function usePartnerBotActivity(id: string): UseQueryResult<PartnerBotActi
     queryKey: ["partners", "bot-activity", id],
     queryFn: () =>
       api.get<PartnerBotActivity>(`/partners/${id}/bot-activity`).then((res) => res.data),
+  })
+}
+
+/** F55: libera uma indicação; `transfer` passa o cliente para a rede do parceiro. */
+export function useReleaseIndication(
+  partnerId: string,
+): UseMutationResult<
+  { id: string; notified: boolean },
+  Error,
+  { document: string; transfer: boolean }
+> {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (input) =>
+      api
+        .post<{ id: string; notified: boolean }>(`/partners/${partnerId}/releases`, input)
+        .then((res) => res.data),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["partners"] })
+      void queryClient.invalidateQueries({ queryKey: ["clients"] })
+    },
+  })
+}
+
+/** F55: desfaz uma liberação ainda não usada. */
+export function useCancelRelease(partnerId: string): UseMutationResult<void, Error, string> {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (releaseId) => {
+      await api.delete(`/partners/${partnerId}/releases/${releaseId}`)
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["partners"] }),
   })
 }
 

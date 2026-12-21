@@ -53,6 +53,7 @@ const ACTION_LABELS: Record<string, string> = {
   approve: "Aprovar",
   reject: "Recusar",
   manage: "Gerenciar",
+  release: "Liberar indicação",
 }
 const ACTION_ORDER = Object.keys(ACTION_LABELS)
 

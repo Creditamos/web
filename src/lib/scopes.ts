@@ -11,7 +11,7 @@ import { useAuth } from "@/providers/auth.provider"
  * também os exige em cada rota (P41). A UI apenas esconde o que a API negaria.
  */
 export const SCOPE_CATALOG = {
-  clients: ["read", "create", "update", "delete"],
+  clients: ["read", "create", "update", "delete", "release"],
   proposals: ["read", "create", "update", "delete", "approve", "reject"],
   suppliers: ["read", "create", "update", "delete"],
   operators: ["read", "create", "update", "delete"],

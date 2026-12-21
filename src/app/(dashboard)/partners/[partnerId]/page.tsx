@@ -302,7 +302,7 @@ export default function PartnerDetailPage({ params }: { params: Promise<{ partne
       </Card>
 
       <Can scope="proposals:read">
-        <PartnerBotActivityCard partnerId={partner.id} />
+        <PartnerBotActivityCard partnerId={partner.id} partnerName={partner.name} />
       </Can>
 
       <Card>
