@@ -22,11 +22,11 @@ import { ACTIVE_FILTER_OPTIONS, useActiveFilter } from "@/lib/active-filter"
 import { formatDate } from "@/lib/format"
 import { Can, useHasScope } from "@/lib/scopes"
 
-// Figma T11: Fornecedor ↑ ("código · nome") · Status · Criado em · Ações.
+// Figma T11: Banco ↑ ("código · nome") · Status · Criado em · Ações.
 const columns: DataTableColumn<Supplier>[] = [
   {
     key: "name",
-    header: "Fornecedor",
+    header: "Banco",
     sortValue: (supplier) => supplier.name,
     cell: (supplier) => (
       <span className="text-text-primary">
@@ -81,11 +81,11 @@ export default function SuppliersPage() {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        title="Produtos & Bancos"
+        title="Bancos / Produtos"
         description="Instituições parceiras que originam produtos de crédito."
         actions={
           <Can scope="suppliers:create">
-            <Button onClick={() => router.push("/suppliers/new")}>+ Novo fornecedor</Button>
+            <Button onClick={() => router.push("/suppliers/new")}>+ Novo banco</Button>
           </Can>
         }
       />
@@ -121,12 +121,12 @@ export default function SuppliersPage() {
         {isLoading ? (
           <TableSkeleton />
         ) : error ? (
-          <ErrorNote>Não foi possível carregar os fornecedores. {error.message}</ErrorNote>
+          <ErrorNote>Não foi possível carregar os bancos. {error.message}</ErrorNote>
         ) : items.length === 0 && situacao === "active" ? (
           <EmptyState
             icon={<BanknoteIcon className="size-5" />}
-            title="Nenhum fornecedor cadastrado"
-            description="Os fornecedores aparecerão aqui depois de cadastrados."
+            title="Nenhum banco cadastrado"
+            description="Os bancos aparecerão aqui depois de cadastrados."
           />
         ) : rows.length === 0 ? (
           <EmptyState
@@ -134,7 +134,7 @@ export default function SuppliersPage() {
             title="Nenhum resultado encontrado"
             description={
               state.search
-                ? `Não encontramos fornecedores para “${state.search}”.`
+                ? `Não encontramos bancos para “${state.search}”.`
                 : `Nenhum registro com o status escolhido.`
             }
           />
@@ -154,9 +154,9 @@ export default function SuppliersPage() {
             }
             canDelete={(supplier) => supplier.isActive !== false}
             deleteLabel="Desativar"
-            deleteConfirmTitle={(supplier) => `Desativar fornecedor "${supplier.name}"?`}
+            deleteConfirmTitle={(supplier) => `Desativar banco "${supplier.name}"?`}
             deleteConfirmDescription={(supplier) =>
-              `${supplier.name} (${supplier.code}) sai dos seletores de novos produtos e operadores. Os cadastros ligados a ele continuam, e o fornecedor pode ser reativado depois (filtro Inativos).`
+              `${supplier.name} (${supplier.code}) sai dos seletores de novos produtos e operadores. Os cadastros ligados a ele continuam, e o banco pode ser reativado depois (filtro Inativos).`
             }
             sortKey={state.sortKey}
             sortDirection={state.sortDirection}

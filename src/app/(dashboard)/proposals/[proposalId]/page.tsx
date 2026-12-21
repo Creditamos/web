@@ -461,7 +461,7 @@ export default function ProposalDetailPage({
                   ? [{ label: "Linha de produto", value: proposalLineName(proposal) as string }]
                   : []),
                 { label: "Produto", value: proposal.product ? proposalProductName(proposal) : "—" },
-                { label: "Fornecedor", value: proposalSupplierName(proposal) ?? "—" },
+                { label: "Banco", value: proposalSupplierName(proposal) ?? "—" },
                 { label: "Operador", value: proposalOperatorName(proposal) ?? "—" },
                 ...(proposal.operatorTerm
                   ? [

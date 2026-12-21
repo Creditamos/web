@@ -37,7 +37,7 @@ const RESOURCE_LABELS: Record<string, string> = {
   proposals: "Propostas",
   clients: "Clientes",
   products: "Produtos",
-  suppliers: "Fornecedores",
+  suppliers: "Bancos",
   operators: "Operadores",
   users: "Usuários",
   roles: "Perfis",

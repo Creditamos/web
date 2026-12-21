@@ -19,28 +19,28 @@ export default function NewSupplierPage() {
       const supplier = await createSupplier.mutateAsync(values)
       router.push(`/suppliers/${supplier.id}`)
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Falha ao criar o fornecedor.")
+      setError(err instanceof Error ? err.message : "Falha ao criar o banco.")
     }
   }
 
   return (
     <div className="space-y-6">
       <PageHeader
-        breadcrumb={<BackLink href="/suppliers" label="Fornecedores" />}
-        title="Novo fornecedor"
+        breadcrumb={<BackLink href="/suppliers" label="Bancos" />}
+        title="Novo banco"
         description="Cadastre uma instituição parceira que origina produtos de crédito."
       />
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <Card.Header>
             <div>
-              <Card.Title>Dados do fornecedor</Card.Title>
+              <Card.Title>Dados do banco</Card.Title>
               <Card.Description>Os campos sem “opcional” são obrigatórios.</Card.Description>
             </div>
           </Card.Header>
           <Card.Content>
             <SupplierForm
-              submitLabel="Criar fornecedor"
+              submitLabel="Criar banco"
               submitting={createSupplier.isPending}
               error={error}
               onSubmit={handleSubmit}

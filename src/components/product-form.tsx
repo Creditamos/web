@@ -40,8 +40,8 @@ export function ProductForm({
   error = null,
   onSubmit,
 }: ProductFormProps) {
-  // P51: ativos e, se for o caso, o fornecedor atual mesmo inativo — a edição
-  // não pode perder o vínculo só porque o fornecedor foi desativado.
+  // P51: ativos e, se for o caso, o banco atual mesmo inativo — a edição
+  // não pode perder o vínculo só porque o banco foi desativado.
   const { data: allSuppliers } = useSuppliers("all")
   const suppliers = allSuppliers?.filter(
     (supplier) => supplier.isActive || supplier.id === initialValues?.supplier_id,
@@ -124,7 +124,7 @@ export function ProductForm({
         <div className="grid gap-4 sm:grid-cols-2">
           <FormField
             htmlFor="product-supplier"
-            label="Fornecedor / Banco originador"
+            label="Banco"
             hint="Instituição que fornece a linha de crédito."
           >
             <NativeSelect
@@ -133,7 +133,7 @@ export function ProductForm({
               onChange={(e) => setSupplierId(e.target.value)}
               required
             >
-              <option value="">Selecione um fornecedor...</option>
+              <option value="">Selecione um banco...</option>
               {suppliers?.map((supplier) => (
                 <option key={supplier.id} value={supplier.id}>
                   {displayName(supplier.code, supplier.name)}

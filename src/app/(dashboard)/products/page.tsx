@@ -24,7 +24,7 @@ import { ACTIVE_FILTER_OPTIONS, matchesActiveFilter, useActiveFilter } from "@/l
 import { formatDate } from "@/lib/format"
 import { Can, useHasScope } from "@/lib/scopes"
 
-// Figma T10: Produto ↑ · Fornecedor · Classificação · Público · Criado em · Ações.
+// Figma T10: Produto ↑ · Banco · Classificação · Público · Criado em · Ações.
 function audienceLabel(product: CreditProduct): string {
   const pj = product.clientTypes.includes("CORPORATE")
   const pf = product.clientTypes.includes("INDIVIDUAL")
@@ -40,7 +40,7 @@ const columns: DataTableColumn<CreditProduct>[] = [
   },
   {
     key: "supplier",
-    header: "Fornecedor",
+    header: "Banco",
     sortValue: (product) => product.supplier ?? "",
     cell: (product) => (
       <span className="font-semibold text-brand-secondary">{product.supplier ?? "—"}</span>
@@ -75,7 +75,7 @@ export default function ProductsPage() {
   const [supplierFilter, setSupplierFilter] = useUrlFilter("fornecedor")
   const [situacao, setSituacao] = useActiveFilter()
 
-  // Filtro por ID do fornecedor (P26): nomes iguais não se misturam.
+  // Filtro por ID do banco (P26): nomes iguais não se misturam.
   const supplierOptions = [
     ...new Map(
       (products ?? [])
@@ -100,7 +100,7 @@ export default function ProductsPage() {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        title="Produtos & Bancos"
+        title="Bancos / Produtos"
         description="Portfólio de produtos de crédito disponíveis nas propostas."
         actions={
           <Can scope="products:create">
@@ -116,11 +116,11 @@ export default function ProductsPage() {
             <SearchInput
               value={state.search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Buscar por código, nome ou fornecedor"
+              placeholder="Buscar por código, nome ou banco"
               containerClassName="max-w-[380px]"
             />
             <FilterSelect
-              label="Fornecedor"
+              label="Banco"
               value={supplierFilter}
               options={supplierOptions}
               onValueChange={(value) => {

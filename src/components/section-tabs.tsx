@@ -7,10 +7,11 @@ import { useHasScope } from "@/lib/scopes"
 // Figma: telas com abas. Cada aba continua sendo uma rota própria (link direto).
 const SECTIONS = {
   "products-partners": [
+    { label: "Bancos", href: "/suppliers" },
     { label: "Produtos", href: "/products" },
-    { label: "Ordem dos bancos", href: "/products/line-order" },
-    { label: "Fornecedores", href: "/suppliers" },
     { label: "Operadores", href: "/operators" },
+    // F58: não é ordenação da lista: define qual banco recebe a proposta primeiro.
+    { label: "Ordem de envio", href: "/products/line-order" },
   ],
   "team-access": [
     { label: "Usuários", href: "/users" },

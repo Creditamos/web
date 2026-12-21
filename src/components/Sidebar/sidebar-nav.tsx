@@ -36,9 +36,9 @@ const groups: NavLink[][] = [
   ],
   [
     {
-      hrefs: ["/products", "/suppliers", "/operators"],
-      label: "Produtos & Bancos",
-      prefixes: ["/products", "/suppliers", "/operators"],
+      hrefs: ["/suppliers", "/products", "/operators"],
+      label: "Bancos / Produtos",
+      prefixes: ["/suppliers", "/products", "/operators"],
     },
     { hrefs: ["/classifications"], label: "Classificações", prefixes: ["/classifications"] },
     { hrefs: ["/users", "/roles"], label: "Equipe & Acessos", prefixes: ["/users", "/roles"] },

@@ -20,7 +20,7 @@ interface FilterSelectProps {
 }
 
 /**
- * Figma: Filtro / Status, Filtro / Produto, Filtro / Fornecedor — botão de 40 px no formato
+ * Figma: Filtro / Status, Filtro / Produto, Filtro / Banco — botão de 40 px no formato
  * "Campo: Valor" com chevron. Um `<select>` nativo transparente fica por cima, para manter
  * o teclado e o leitor de tela funcionando.
  */

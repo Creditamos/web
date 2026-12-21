@@ -46,9 +46,9 @@ export default function SupplierDetailPage({
     return (
       <div className="space-y-6">
         <PageHeader
-          title="Fornecedor não encontrado"
-          description="O fornecedor pode ter sido desativado ou não existir mais."
-          breadcrumb={<BackLink href="/suppliers" label="Fornecedores" />}
+          title="Banco não encontrado"
+          description="O banco pode ter sido desativado ou não existir mais."
+          breadcrumb={<BackLink href="/suppliers" label="Bancos" />}
         />
         {error ? <ErrorNote className="m-0">{error.message}</ErrorNote> : null}
       </div>
@@ -62,7 +62,7 @@ export default function SupplierDetailPage({
       await updateSupplier.mutateAsync({ id: supplier.id, input: values })
       setSaved(true)
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : "Falha ao salvar o fornecedor.")
+      setFormError(err instanceof Error ? err.message : "Falha ao salvar o banco.")
     }
   }
 
@@ -82,7 +82,7 @@ export default function SupplierDetailPage({
     <div className="space-y-6">
       <PageHeader
         copyId={supplier.id}
-        breadcrumb={<BackLink href="/suppliers" label="Fornecedores" />}
+        breadcrumb={<BackLink href="/suppliers" label="Bancos" />}
         title={supplier.name}
         description={`${supplier.code} · Criado em ${formatDate(supplier.createdAt)}`}
         actions={
@@ -97,8 +97,8 @@ export default function SupplierDetailPage({
           <Card>
             <Card.Header>
               <div>
-                <Card.Title>Editar fornecedor</Card.Title>
-                <Card.Description>Atualize os dados cadastrais do fornecedor.</Card.Description>
+                <Card.Title>Editar banco</Card.Title>
+                <Card.Description>Atualize os dados cadastrais do banco.</Card.Description>
               </div>
               {saved ? <span className="text-sm text-success">Alterações salvas.</span> : null}
             </Card.Header>
@@ -142,8 +142,8 @@ export default function SupplierDetailPage({
                 {supplier.isActive ? (
                   <>
                     <p className="mb-4 text-sm text-muted-foreground">
-                      Desativar o fornecedor o oculta da lista e impede novos cadastros de produtos
-                      a partir dele.
+                      Desativar o banco o oculta da lista e impede novos cadastros de produtos a
+                      partir dele.
                     </p>
                     <Button
                       variant="destructive"
@@ -151,13 +151,13 @@ export default function SupplierDetailPage({
                       onClick={() => setConfirmOpen(true)}
                     >
                       <Trash2Icon />
-                      Desativar fornecedor
+                      Desativar banco
                     </Button>
                   </>
                 ) : (
                   <ReactivateSection
-                    description="Reativar o fornecedor o devolve às listas e aos seletores de produtos e operadores."
-                    label="Reativar fornecedor"
+                    description="Reativar o banco o devolve às listas e aos seletores de produtos e operadores."
+                    label="Reativar banco"
                     pending={updateSupplier.isPending}
                     onReactivate={() =>
                       void updateSupplier.mutateAsync({
@@ -176,7 +176,7 @@ export default function SupplierDetailPage({
       <ConfirmDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
-        title="Desativar fornecedor?"
+        title="Desativar banco?"
         description={`“${supplier.name}” deixará de aparecer nas listas e novos produtos não poderão ser criados para ele.`}
         confirmLabel="Desativar"
         destructive

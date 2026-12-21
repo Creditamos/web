@@ -83,7 +83,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ produc
         copyId={product.id}
         breadcrumb={<BackLink href="/products" label="Produtos" />}
         title={product.name}
-        description={`${product.code} · ${product.supplier ?? "Sem fornecedor"}`}
+        description={`${product.code} · ${product.supplier ?? "Sem banco"}`}
         actions={
           <div className="flex items-center gap-3">
             <StatusBadge tone={product.isActive ? "success" : "muted"}>
@@ -111,7 +111,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ produc
                     items={[
                       { label: "Código", value: product.code },
                       { label: "Nome", value: product.name },
-                      { label: "Fornecedor", value: product.supplier ?? "—" },
+                      { label: "Banco", value: product.supplier ?? "—" },
                       { label: "Classe", value: product.class ?? "—" },
                       { label: "Subclasse", value: product.subclass ?? "—" },
                       { label: "Público-alvo", value: audience },
@@ -149,7 +149,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ produc
               <DetailList
                 items={[
                   { label: "Código", value: product.code },
-                  { label: "Fornecedor", value: product.supplier ?? "—" },
+                  { label: "Banco", value: product.supplier ?? "—" },
                   { label: "Classe", value: product.class ?? "—" },
                   { label: "Subclasse", value: product.subclass ?? "—" },
                   { label: "Público-alvo", value: audience },

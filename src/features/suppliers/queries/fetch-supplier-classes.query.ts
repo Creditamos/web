@@ -3,8 +3,8 @@ import { api } from "@/lib/axios"
 import type { SupplierClass } from "../interfaces"
 
 /**
- * Classes e subclasses de fornecedores ativas — usadas nos formulários
- * de criação/edição de fornecedores (relação `class → subclasses`).
+ * Classes e subclasses de bancos ativas — usadas nos formulários
+ * de criação/edição de bancos (relação `class → subclasses`).
  */
 function fetchSupplierClasses(): Promise<SupplierClass[]> {
   return api.get<SupplierClass[]>("/suppliers/classes").then((res) => res.data)

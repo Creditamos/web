@@ -62,8 +62,8 @@ export function OperatorForm({
   error = null,
   onSubmit,
 }: OperatorFormProps) {
-  // P51: ativos e, se for o caso, o fornecedor atual mesmo inativo — a edição
-  // não pode perder o vínculo só porque o fornecedor foi desativado.
+  // P51: ativos e, se for o caso, o banco atual mesmo inativo — a edição
+  // não pode perder o vínculo só porque o banco foi desativado.
   const { data: allSuppliers } = useSuppliers("all")
   const suppliers = allSuppliers?.filter(
     (supplier) => supplier.isActive || supplier.id === initialValues?.supplier_id,

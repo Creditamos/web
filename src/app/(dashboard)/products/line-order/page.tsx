@@ -31,8 +31,8 @@ export default function LineOrderPage() {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        title="Produtos & Bancos"
-        description="Ordem em que os bancos recebem as propostas de cada linha de produto."
+        title="Bancos / Produtos"
+        description="Qual banco recebe a proposta primeiro em cada linha de produto. Se ele recusar, ela segue para o próximo."
       />
       <SectionTabs section="products-partners" />
 

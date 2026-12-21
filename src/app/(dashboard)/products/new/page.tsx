@@ -28,7 +28,7 @@ export default function NewProductPage() {
       <PageHeader
         breadcrumb={<BackLink href="/products" label="Produtos" />}
         title="Novo produto"
-        description="Cadastre um produto de crédito associado a um fornecedor/banco parceiro."
+        description="Cadastre um produto de crédito associado a um banco parceiro."
       />
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
