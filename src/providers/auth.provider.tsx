@@ -52,7 +52,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }): JSX.E
 
   const logout = useCallback(async () => {
     await api.post("/auth/logout").catch(() => {})
-    setAdmin(null)
+    // Sem `setAdmin(null)`: o AuthGate redirecionaria de novo, com `?next=`.
     window.location.href = "/login"
   }, [])
 
