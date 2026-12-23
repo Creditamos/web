@@ -1,20 +1,10 @@
 "use client"
 
 import { useForm } from "@tanstack/react-form"
-import {
-  CircleAlertIcon,
-  EyeIcon,
-  EyeOffIcon,
-  FileCheck2Icon,
-  Loader2Icon,
-  LockIcon,
-  MailIcon,
-  MessageCircleIcon,
-  UsersIcon,
-} from "lucide-react"
+import { CircleAlertIcon, EyeIcon, EyeOffIcon, Loader2Icon, LockIcon, MailIcon } from "lucide-react"
 import Image from "next/image"
 import { useSearchParams } from "next/navigation"
-import { type KeyboardEvent, type ReactNode, Suspense, useState } from "react"
+import { type KeyboardEvent, Suspense, useState } from "react"
 import { Button } from "@/components/button"
 import { Input } from "@/components/input"
 import { Label } from "@/components/label"
@@ -36,38 +26,26 @@ function loginErrorMessage(err: unknown): string {
   return err.message
 }
 
-const HIGHLIGHTS: Array<{ icon: ReactNode; title: string; text: string }> = [
-  {
-    icon: <FileCheck2Icon className="size-4" />,
-    title: "Propostas do início ao fim",
-    text: "Cada etapa da análise, com os documentos e os aceites assinados.",
-  },
-  {
-    icon: <UsersIcon className="size-4" />,
-    title: "Parceiros e indicações",
-    text: "A rede de cada parceiro, os convites e as indicações em um só lugar.",
-  },
-  {
-    icon: <MessageCircleIcon className="size-4" />,
-    title: "Atendimento pelo WhatsApp",
-    text: "As conversas do bot guardadas em cada indicação.",
-  },
-]
-
-function Brand({ className }: { className?: string }) {
+function Brand({ large = false }: { large?: boolean }) {
   return (
-    <div className={className}>
-      <div className="flex items-center gap-1.5">
-        <Image
-          src="/images/logo.webp"
-          alt=""
-          width={980}
-          height={1081}
-          className="h-[22px] w-auto"
-          priority
-        />
-        <span className="text-xl font-semibold tracking-tight text-white">Creditamos</span>
-      </div>
+    <div className={large ? "flex items-center gap-3" : "flex items-center gap-1.5"}>
+      <Image
+        src="/images/logo.webp"
+        alt=""
+        width={980}
+        height={1081}
+        className={large ? "h-11 w-auto" : "h-[22px] w-auto"}
+        priority
+      />
+      <span
+        className={
+          large
+            ? "text-[40px] font-semibold tracking-tight text-white"
+            : "text-xl font-semibold tracking-tight text-white"
+        }
+      >
+        Creditamos
+      </span>
     </div>
   )
 }
@@ -75,7 +53,7 @@ function Brand({ className }: { className?: string }) {
 /** Lado da marca: o mesmo azul-marinho e o verde da barra lateral do painel. */
 function BrandPanel() {
   return (
-    <aside className="relative hidden w-[44%] max-w-[620px] flex-col justify-between overflow-hidden bg-sidebar px-14 py-12 text-white lg:flex">
+    <aside className="relative hidden w-[44%] max-w-[620px] flex-col overflow-hidden bg-sidebar px-14 py-12 text-white lg:flex">
       <div
         aria-hidden
         className="pointer-events-none absolute -top-40 -right-40 size-[460px] rounded-full bg-brand-primary/20 blur-[120px]"
@@ -85,31 +63,11 @@ function BrandPanel() {
         className="pointer-events-none absolute -bottom-48 -left-32 size-[420px] rounded-full bg-brand-primary/10 blur-[120px]"
       />
 
-      <Brand className="relative" />
-
-      <div className="relative max-w-[420px]">
-        <p className="text-xs font-semibold tracking-[0.12em] text-brand-primary uppercase">
-          Painel administrativo
-        </p>
-        <h2 className="mt-3 text-[32px] leading-[40px] font-bold tracking-[-0.3px]">
-          Gestão de propostas de crédito
-        </h2>
-        <ul className="mt-10 space-y-6">
-          {HIGHLIGHTS.map((item) => (
-            <li key={item.title} className="flex gap-3.5">
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-white/8 text-brand-primary ring-1 ring-white/10">
-                {item.icon}
-              </span>
-              <div>
-                <p className="text-sm font-semibold">{item.title}</p>
-                <p className="mt-0.5 text-sm leading-5 text-white/65">{item.text}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
+      <div className="relative flex flex-1 items-center justify-center">
+        <Brand large />
       </div>
 
-      <p className="relative text-xs text-white/45">
+      <p className="relative text-center text-xs text-white/45">
         © {new Date().getFullYear()} Creditamos. Acesso restrito à equipe.
       </p>
     </aside>
