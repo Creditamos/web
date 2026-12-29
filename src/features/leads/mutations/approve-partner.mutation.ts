@@ -16,14 +16,31 @@ export interface ApprovePartnerInput {
   product_line_ids?: string[]
 }
 
+/** F60: Link 2 enviado ao contato do Link 1. */
+export interface RegistrationLinkResult {
+  url: string
+  sentAt: string | null
+  /** O WhatsApp aceitou a mensagem. */
+  sent: boolean
+}
+
+/** Parceiro criado (contato com CPF/CNPJ) ou Link 2 enviado (contato do Link 1). */
+export interface ApprovalResult {
+  client: { id: string; code: string; name: string } | null
+  registration: RegistrationLinkResult | null
+}
+
 interface ApprovePartnerVariables {
   leadId: string
   input: ApprovePartnerInput
 }
 
-/** F30: "Aprovar como parceiro" — cria o parceiro a partir do contato. */
+/**
+ * F30/F60: "Aprovar como parceiro". Com CPF/CNPJ, cria o parceiro; sem
+ * (Link 1), manda o Link 2 pelo WhatsApp.
+ */
 export function useApprovePartner(): UseMutationResult<
-  { id: string; code: string; name: string },
+  ApprovalResult,
   Error,
   ApprovePartnerVariables
 > {
@@ -36,6 +53,20 @@ export function useApprovePartner(): UseMutationResult<
       queryClient.invalidateQueries({ queryKey: ["partners"] })
       queryClient.invalidateQueries({ queryKey: ["invites"] })
       queryClient.invalidateQueries({ queryKey: ["clients"] })
+    },
+  })
+}
+
+/** F60: "Reenviar Link 2": código novo, o anterior deixa de valer. */
+export function useResendRegistration(): UseMutationResult<RegistrationLinkResult, Error, string> {
+  const queryClient: QueryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (leadId: string) =>
+      api
+        .post<RegistrationLinkResult>(`/leads/${leadId}/registration-link`)
+        .then((res) => res.data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["leads"] })
     },
   })
 }

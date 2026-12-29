@@ -35,6 +35,10 @@ function formatSize(bytes: number): string {
 }
 
 /** Detalhe de um contato do site: dados, campos do formulário, anexos e atendimento. */
+
+/** Formulários de quem quer ser parceiro: parceiro, transportadoras e associações (F59). */
+const PARTNER_KINDS: ReadonlySet<string> = new Set(["PARTNER", "FLEET", "ASSOCIATION"])
+
 export function LeadDialog({ lead, onClose }: LeadDialogProps) {
   const update = useUpdateLead()
   const [status, setStatus] = useState<LeadStatus>("NEW")
@@ -165,7 +169,7 @@ export function LeadDialog({ lead, onClose }: LeadDialogProps) {
             </section>
           ) : null}
 
-          {lead.kind === "PARTNER" || lead.invited || lead.client ? (
+          {PARTNER_KINDS.has(lead.kind) || lead.invited || lead.client ? (
             <LeadApproval lead={lead} />
           ) : null}
 

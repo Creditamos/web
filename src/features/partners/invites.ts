@@ -62,6 +62,6 @@ export function useRenewInvite(
 /** Mensagem pronta para mandar o link pelo WhatsApp. */
 export function inviteMessage(url: string, inviterName: string | null): string {
   return inviterName
-    ? `Olá! Sou parceiro da Creditamos e quero convidar você para a minha rede. Com a Creditamos você indica financiamentos pelo WhatsApp e acompanha cada proposta. Faça seu cadastro: ${url}`
-    : `Olá! A Creditamos convida você para ser nosso parceiro: indique financiamentos pelo WhatsApp e acompanhe cada proposta. Faça seu cadastro: ${url}`
+    ? `Olá! Sou parceiro da Creditamos e quero convidar você para a minha rede. Com a Creditamos você indica financiamentos pelo WhatsApp e acompanha cada proposta. Se apresente por aqui, leva um minuto: ${url}`
+    : `Olá! A Creditamos convida você para ser nosso parceiro: indique financiamentos pelo WhatsApp e acompanhe cada proposta. Se apresente por aqui, leva um minuto: ${url}`
 }

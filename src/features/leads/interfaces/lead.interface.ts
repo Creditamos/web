@@ -28,6 +28,16 @@ export interface LeadDuplicate extends LeadClientRef {
   match: "document" | "phone"
 }
 
+/** F60: Link 2 de um contato aprovado sem CPF/CNPJ (Link 1). */
+export interface LeadRegistration {
+  /** Link ainda aberto; `null` depois de completo. */
+  url: string | null
+  sentAt: string | null
+  completedAt: string | null
+  approvedBy: string | null
+  approvedAt: string
+}
+
 /** Contato ou cadastro enviado por um formulário da landing. */
 export interface Lead {
   id: string
@@ -49,6 +59,8 @@ export interface Lead {
   inviter: LeadClientRef | null
   /** Parceiro criado na aprovação. */
   client: LeadClientRef | null
+  /** F60: aprovado pelo Link 1, aguardando ou com o Link 2 completo. */
+  registration: LeadRegistration | null
   createdAt: string
   updatedAt: string
 }

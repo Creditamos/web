@@ -1,6 +1,14 @@
 "use client"
 
-import { AlertTriangleIcon, CheckCircle2Icon, UserCheckIcon } from "lucide-react"
+import {
+  AlertTriangleIcon,
+  CheckCircle2Icon,
+  CheckIcon,
+  ClockIcon,
+  CopyIcon,
+  SendIcon,
+  UserCheckIcon,
+} from "lucide-react"
 import Link from "next/link"
 import { useEffect, useMemo, useState } from "react"
 import { Button } from "@/components/button"
@@ -9,9 +17,15 @@ import { ErrorNote } from "@/components/error-note"
 import { Input } from "@/components/input"
 import { NativeSelect } from "@/components/select-native"
 import { useClientClassifications, useClientProductLines } from "@/features/clients"
-import { type Lead, useApprovePartner, useLead } from "@/features/leads"
+import {
+  type Lead,
+  type LeadRegistration,
+  useApprovePartner,
+  useLead,
+  useResendRegistration,
+} from "@/features/leads"
 import { useProductClasses } from "@/features/products"
-import { maskDocument } from "@/lib/format"
+import { formatDateTime, maskDocument } from "@/lib/format"
 import { Can } from "@/lib/scopes"
 
 type PersonType = "INDIVIDUAL" | "CORPORATE"
@@ -27,6 +41,8 @@ function guessPersonType(lead: Lead): PersonType {
  * ou o telefone já estão em outro cadastro.
  */
 export function LeadApproval({ lead }: { lead: Lead }) {
+  // F59/F60: o Link 1 chega sem CPF/CNPJ; aprovar manda o Link 2.
+  const link1 = !lead.documentNumber
   const detail = useLead(lead.id)
   const approve = useApprovePartner()
   const { data: classifications } = useClientClassifications()
@@ -89,10 +105,31 @@ export function LeadApproval({ lead }: { lead: Lead }) {
     )
   }
 
+  if (lead.registration && !lead.registration.completedAt) {
+    return <RegistrationStatus lead={lead} registration={lead.registration} />
+  }
+
   const duplicates = detail.data?.duplicates ?? []
   const digits = document.replace(/\D/g, "")
-  const documentOk = personType === "CORPORATE" ? digits.length === 14 : digits.length === 11
-  const created = approve.data
+  const documentOk =
+    link1 || (personType === "CORPORATE" ? digits.length === 14 : digits.length === 11)
+  const created = approve.data?.client
+  const sentLink = approve.data?.registration
+  if (sentLink) {
+    return (
+      <RegistrationStatus
+        lead={lead}
+        registration={{
+          url: sentLink.url,
+          sentAt: sentLink.sentAt,
+          completedAt: null,
+          approvedBy: null,
+          approvedAt: new Date().toISOString(),
+        }}
+        notSent={!sentLink.sent}
+      />
+    )
+  }
 
   if (created) {
     return (
@@ -123,7 +160,7 @@ export function LeadApproval({ lead }: { lead: Lead }) {
             input: {
               subclass_id: subclassId,
               person_type: personType,
-              document_number: digits,
+              document_number: link1 ? undefined : digits,
               master_agent_id: representative?.id ?? null,
               product_line_ids: [...selectedProducts],
             },
@@ -132,13 +169,23 @@ export function LeadApproval({ lead }: { lead: Lead }) {
       >
         <div>
           <h3 className="text-sm font-semibold text-text-primary">Aprovar como parceiro</h3>
-          <p className="text-xs text-text-secondary">
-            Cria o cadastro de parceiro com estes dados.
-            {lead.inviter
-              ? ` Entra na rede de ${lead.inviter.name}, com os produtos marcados abaixo.`
-              : ""}{" "}
-            Os dados bancários e documentos você completa depois em Editar cadastro.
-          </p>
+          {link1 ? (
+            <p className="text-xs text-text-secondary">
+              Veio pelo Link 1, sem CPF/CNPJ nem documentos. Ao aprovar, o Link 2 vai pelo WhatsApp
+              para a pessoa mandar CPF ou CNPJ, documentos e conta. O parceiro é criado quando ela
+              enviar
+              {lead.inviter ? `, já na rede de ${lead.inviter.name}` : ""}, com o tipo e os produtos
+              escolhidos aqui. Até lá o bot não deixa indicar.
+            </p>
+          ) : (
+            <p className="text-xs text-text-secondary">
+              Cria o cadastro de parceiro com estes dados.
+              {lead.inviter
+                ? ` Entra na rede de ${lead.inviter.name}, com os produtos marcados abaixo.`
+                : ""}{" "}
+              Os dados bancários e documentos você completa depois em Editar cadastro.
+            </p>
+          )}
         </div>
 
         {duplicates.length ? (
@@ -179,7 +226,7 @@ export function LeadApproval({ lead }: { lead: Lead }) {
               <option value="CORPORATE">Pessoa Jurídica</option>
             </NativeSelect>
           </div>
-          <div className="flex flex-col gap-1.5 text-sm text-text-secondary">
+          <div className="flex flex-col gap-1.5 text-sm text-text-secondary" hidden={link1}>
             <label htmlFor="approve-document">{personType === "CORPORATE" ? "CNPJ" : "CPF"}</label>
             <Input
               id="approve-document"
@@ -262,10 +309,99 @@ export function LeadApproval({ lead }: { lead: Lead }) {
         <div className="flex justify-end">
           <Button type="submit" disabled={!subclassId || !documentOk || approve.isPending}>
             <UserCheckIcon />
-            {approve.isPending ? "Aprovando..." : "Aprovar como parceiro"}
+            {approve.isPending
+              ? "Aprovando..."
+              : link1
+                ? "Aprovar e enviar Link 2"
+                : "Aprovar como parceiro"}
           </Button>
         </div>
       </form>
     </Can>
+  )
+}
+
+/**
+ * F60: contato aprovado pelo Link 1, esperando o Link 2. Mostra quando foi
+ * enviado e deixa copiar ou mandar de novo (com código novo).
+ */
+function RegistrationStatus({
+  lead,
+  registration,
+  notSent,
+}: {
+  lead: Lead
+  registration: LeadRegistration
+  notSent?: boolean
+}) {
+  const resend = useResendRegistration()
+  const [copied, setCopied] = useState(false)
+  const url: string | null = resend.data?.url ?? registration.url
+  const sentAt: string | null = resend.data ? resend.data.sentAt : registration.sentAt
+  const failed: boolean = resend.data ? !resend.data.sent : !!notSent || !sentAt
+
+  return (
+    <section className="flex flex-col gap-3 border-t border-border pt-4">
+      <div className="flex items-start gap-2 rounded-md bg-status-awaiting-bg px-3 py-2.5 text-sm text-status-awaiting-fg">
+        <ClockIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
+        <div className="flex flex-col gap-0.5">
+          <span className="font-medium">Aprovado. Aguardando o Link 2.</span>
+          <span>
+            {failed
+              ? "O WhatsApp não enviou o link. Copie e mande por outro caminho, ou tente reenviar."
+              : `Link 2 enviado pelo WhatsApp em ${formatDateTime(sentAt)}.`}{" "}
+            O parceiro é criado quando {lead.name.split(" ")[0]} enviar CPF/CNPJ, documentos e
+            conta.
+          </span>
+        </div>
+      </div>
+      {url ? (
+        <div className="flex gap-2 max-sm:flex-col">
+          <Input
+            readOnly
+            value={url}
+            aria-label="Link 2, cadastro completo"
+            onFocus={(event) => event.currentTarget.select()}
+            className="font-mono text-xs"
+          />
+          <Button
+            type="button"
+            variant="outline"
+            className="shrink-0"
+            onClick={async () => {
+              await navigator.clipboard.writeText(url)
+              setCopied(true)
+            }}
+          >
+            {copied ? <CheckIcon /> : <CopyIcon />}
+            {copied ? "Copiado" : "Copiar Link 2"}
+          </Button>
+        </div>
+      ) : null}
+      {resend.error ? (
+        <ErrorNote>Não foi possível reenviar. {resend.error.message}</ErrorNote>
+      ) : null}
+      <Can scope="clients:create">
+        <div className="flex justify-end">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={resend.isPending}
+            onClick={() => {
+              setCopied(false)
+              resend.mutate(lead.id)
+            }}
+          >
+            <SendIcon />
+            {resend.isPending ? "Reenviando..." : "Reenviar Link 2 pelo WhatsApp"}
+          </Button>
+        </div>
+      </Can>
+      {resend.data?.sent ? (
+        <span className="text-right text-xs text-status-approved-fg" role="status">
+          Link 2 novo enviado. O anterior não vale mais.
+        </span>
+      ) : null}
+    </section>
   )
 }

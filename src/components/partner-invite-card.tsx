@@ -112,7 +112,10 @@ export function PartnerInvite({
   const share = (
     <div className="flex min-w-0 flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
-        <StatusBadge tone="success">Link ativo</StatusBadge>
+        <span className="flex items-center gap-2">
+          <span className="text-sm font-semibold text-text-primary">Link 1 · Apresentação</span>
+          <StatusBadge tone="success">Ativo</StatusBadge>
+        </span>
         <span className="text-xs text-text-secondary">
           Gerado {plural(generated, "vez", "vezes")}
         </span>
@@ -121,7 +124,7 @@ export function PartnerInvite({
         <Input
           readOnly
           value={current.url}
-          aria-label="Link de convite"
+          aria-label="Link 1, de apresentação"
           onFocus={(event) => event.currentTarget.select()}
           className="font-mono text-xs"
         />
@@ -328,7 +331,9 @@ function InviteEmpty({
     {
       icon: UserCheckIcon,
       title: "A equipe aprova",
-      text: inviterName ? "Vira parceiro na rede dele." : "Vira parceiro.",
+      text: inviterName
+        ? "O Link 2 vai pelo WhatsApp e, completo, ele entra na rede deste parceiro."
+        : "O Link 2 vai pelo WhatsApp para completar o cadastro.",
     },
   ]
   return (

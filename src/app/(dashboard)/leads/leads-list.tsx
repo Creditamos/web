@@ -99,9 +99,14 @@ const columns: DataTableColumn<Lead>[] = [
     sortValue: (lead) => LEAD_STATUSES.indexOf(lead.status),
     className: "whitespace-nowrap",
     cell: (lead) => (
-      <StatusBadge tone={LEAD_STATUS_TONES[lead.status]}>
-        {LEAD_STATUS_LABELS[lead.status]}
-      </StatusBadge>
+      <span className="flex flex-col items-start gap-1">
+        <StatusBadge tone={LEAD_STATUS_TONES[lead.status]}>
+          {LEAD_STATUS_LABELS[lead.status]}
+        </StatusBadge>
+        {lead.registration && !lead.registration.completedAt && !lead.client ? (
+          <span className="text-xs text-status-awaiting-fg">Aguardando Link 2</span>
+        ) : null}
+      </span>
     ),
   },
 ]
